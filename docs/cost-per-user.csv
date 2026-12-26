@@ -1,0 +1,15 @@
+section,line_item,basis,monthly_inr,per_seat_inr_at_50,source_or_assumption
+platform,App server,"DigitalOcean Basic droplet, 2 GiB RAM / 2 vCPU, $18/month at 92.89 INR/USD",1672,33.44,"DigitalOcean Droplet Pricing, read 26 Dec 2026"
+platform,Off-site backup storage,"~5 GB database plus documents, object storage",500,10.00,assumption
+platform,Domain + TLS,"1200 INR/year domain; Let's Encrypt certificate free",100,2.00,assumption
+platform,Monitoring and logs,"same host, no third-party monitoring",0,0.00,assumption
+platform,Ops and maintenance,"0.5 day/month at 1000 INR/hour",4000,80.00,assumption
+usage,WhatsApp utility,"1200 messages x 0.1150",138,138.00,"Meta India rate card, effective 1 Oct 2026"
+usage,WhatsApp marketing,"150 messages x 0.8631",129.47,129.47,"Meta India rate card, effective 1 Oct 2026"
+usage,SMS,"250 messages x 0.15",37.5,37.50,assumption
+usage,Email,"400 messages x 0.02",8,8.00,assumption
+usage,Calls,"existing office PBX; carrier minutes excluded",0,0.00,excluded
+summary,Platform subtotal (no ops),sum of platform lines excluding ops,2272,45.44,calculated
+summary,Platform with ops,platform subtotal + ops,6272,125.44,calculated
+summary,Usage subtotal,sum of usage lines,312.97,312.97,calculated
+summary,All-in with ops,platform with ops + usage,6584.97,438.41,calculated

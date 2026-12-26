@@ -1,0 +1,17 @@
+flowchart LR
+  subgraph Office["Office network boundary"]
+    U["Counsellor / team lead / manager<br/>browser on a registered device"]
+    G["Access gate<br/>1 office range · 2 device registry · 3 session + role"]
+    A["EduCRM app<br/>lead capture + allocation · pipeline · role views · audit writer"]
+    W["Channel gateway<br/>HMAC check → raw event → adapter → normaliser → identity match → timeline"]
+  end
+  P["Channel providers<br/>telephony · WhatsApp · SMS · email · web chat · video · front desk"]
+  D[("SQLite (WAL)<br/>students · interactions · channel_events<br/>audit_log · devices · sessions")]
+  L["Audit trail<br/>every view, reveal, export attempt, blocked request"]
+
+  U --> G --> A --> D
+  A --> W
+  P -- "signed webhook (HMAC-SHA256)" --> W --> D
+  G -.-> L
+  A -.-> L
+  W -.-> L

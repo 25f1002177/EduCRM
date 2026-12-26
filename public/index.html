@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EduCRM</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="gate" class="gate hidden"></div>
+
+  <div id="shell" class="shell hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">E</span>
+        <div>
+          <strong>EduCRM</strong>
+          <small>NOVA '26 · TAWG Creatology</small>
+        </div>
+      </div>
+      <nav id="nav">
+        <button data-view="dashboard" class="active">Dashboard</button>
+        <button data-view="leads">Leads</button>
+        <button data-view="pipeline">Pipeline</button>
+        <button data-view="audit">Audit log</button>
+        <button data-view="devices">Devices</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div id="office-badge" class="badge ok">Office network</div>
+        <div id="device-line" class="muted small"></div>
+        <div id="user-line" class="muted small"></div>
+        <button id="logout" class="link">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="view-title">Dashboard</h1>
+          <p id="view-sub" class="muted small"></p>
+        </div>
+        <div class="topbar-actions">
+          <button id="export-btn" class="ghost">Export students (CSV)</button>
+        </div>
+      </header>
+
+      <section id="view-dashboard" class="view"></section>
+      <section id="view-leads" class="view hidden"></section>
+      <section id="view-pipeline" class="view hidden"></section>
+      <section id="view-audit" class="view hidden"></section>
+      <section id="view-devices" class="view hidden"></section>
+    </main>
+
+    <aside id="drawer" class="drawer hidden"></aside>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

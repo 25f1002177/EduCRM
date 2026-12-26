@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="820" viewBox="0 0 1300 820" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475467"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#1f6feb"/>
+    </marker>
+    <style>
+      .box { fill: #ffffff; stroke: #d0d5dd; stroke-width: 1.5; }
+      .inner { fill: #f9fafb; stroke: #e4e7ec; stroke-width: 1; }
+      .t { fill: #101828; font-size: 15px; font-weight: 600; }
+      .s { fill: #475467; font-size: 12.5px; }
+      .xs { fill: #667085; font-size: 11.5px; }
+      .lab { fill: #1f6feb; font-size: 12px; font-weight: 600; }
+      .accent { fill: #1f6feb; font-size: 12.5px; font-weight: 600; letter-spacing: .04em; }
+      .wire { stroke: #475467; stroke-width: 1.6; fill: none; marker-end: url(#arrow); }
+      .wireB { stroke: #1f6feb; stroke-width: 1.8; fill: none; marker-end: url(#arrowBlue); }
+      .dash { stroke: #b54708; stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1300" height="820" fill="#ffffff"/>
+  <text x="40" y="46" font-size="24" font-weight="700" fill="#101828">EduCRM — architecture</text>
+  <text x="40" y="70" class="s">One CRM for every channel, and student data that never leaves the office network.</text>
+
+  <rect x="32" y="92" width="740" height="400" rx="16" fill="#f2f7ff" stroke="#1f6feb" stroke-width="1.6" stroke-dasharray="8 6"/>
+  <text x="52" y="118" class="accent">OFFICE NETWORK BOUNDARY</text>
+
+  <!-- users -->
+  <rect class="box" x="56" y="140" width="200" height="112" rx="10"/>
+  <text x="72" y="168" class="t">Counsellors</text>
+  <text x="72" y="188" class="s">Team leads</text>
+  <text x="72" y="206" class="s">Managers</text>
+  <text x="72" y="232" class="xs">Browser on a registered</text>
+  <text x="72" y="246" class="xs">office device only</text>
+
+  <!-- gate -->
+  <rect class="box" x="300" y="140" width="188" height="200" rx="10"/>
+  <text x="316" y="166" class="t">Access gate</text>
+  <rect class="inner" x="314" y="176" width="160" height="42" rx="7"/>
+  <text x="324" y="194" class="s">1 · Office range</text>
+  <text x="324" y="209" class="xs">OFFICE_CIDRS check</text>
+  <rect class="inner" x="314" y="224" width="160" height="42" rx="7"/>
+  <text x="324" y="242" class="s">2 · Device registry</text>
+  <text x="324" y="257" class="xs">signed cookie, revocable</text>
+  <rect class="inner" x="314" y="272" width="160" height="52" rx="7"/>
+  <text x="324" y="290" class="s">3 · Session + role</text>
+  <text x="324" y="305" class="xs">own / team / all scope</text>
+  <text x="324" y="319" class="xs">refused = 403 + audit</text>
+
+  <!-- app -->
+  <rect class="box" x="532" y="140" width="212" height="200" rx="10"/>
+  <text x="548" y="166" class="t">EduCRM app</text>
+  <text x="548" y="186" class="xs">Node.js · Express · server-rendered</text>
+  <rect class="inner" x="546" y="196" width="184" height="30" rx="7"/>
+  <text x="556" y="216" class="s">Lead capture + allocation</text>
+  <rect class="inner" x="546" y="232" width="184" height="30" rx="7"/>
+  <text x="556" y="252" class="s">Pipeline + stage rules</text>
+  <rect class="inner" x="546" y="268" width="184" height="30" rx="7"/>
+  <text x="556" y="288" class="s">Role-scoped views</text>
+  <rect class="inner" x="546" y="304" width="184" height="26" rx="7"/>
+  <text x="556" y="322" class="xs">Audit writer on every read</text>
+
+  <!-- gateway -->
+  <rect class="box" x="300" y="368" width="444" height="104" rx="10"/>
+  <text x="316" y="392" class="t">Channel gateway — one entry point</text>
+  <text x="316" y="414" class="s">HMAC check → raw event stored → adapter → normaliser → timeline row</text>
+  <text x="316" y="434" class="xs">Identity matched on phone or email · deduplicated on the provider message id</text>
+  <text x="316" y="454" class="xs">Adapters: call · WhatsApp · SMS · email · web chat · video · walk-in</text>
+
+  <path class="wire" d="M 256 196 L 296 196"/>
+  <path class="wire" d="M 488 196 L 528 196"/>
+  <path class="wire" d="M 424 340 L 424 364"/>
+  <path class="wire" d="M 640 368 L 640 344"/>
+
+  <!-- providers -->
+  <rect class="box" x="1080" y="140" width="196" height="230" rx="10"/>
+  <text x="1096" y="166" class="t">Channel providers</text>
+  <text x="1096" y="192" class="s">Telephony (calls)</text>
+  <text x="1096" y="214" class="s">WhatsApp Business</text>
+  <text x="1096" y="236" class="s">SMS gateway</text>
+  <text x="1096" y="258" class="s">Email mailbox</text>
+  <text x="1096" y="280" class="s">Web chat widget</text>
+  <text x="1096" y="302" class="s">Video meetings</text>
+  <text x="1096" y="324" class="s">Front desk (walk-ins)</text>
+  <text x="1096" y="350" class="xs">Each posts to</text>
+  <text x="1096" y="364" class="xs">/api/gateway/:channel</text>
+
+  <path class="wireB" d="M 1178 370 L 1178 528 L 770 528 L 770 452 L 750 452"/>
+  <text x="880" y="548" class="lab">signed webhook (HMAC-SHA256)</text>
+
+  <!-- data store -->
+  <rect class="box" x="820" y="140" width="216" height="200" rx="10"/>
+  <text x="836" y="166" class="t">SQLite (WAL)</text>
+  <text x="836" y="192" class="s">students</text>
+  <text x="836" y="214" class="s">interactions</text>
+  <text x="836" y="236" class="s">channel_events (raw)</text>
+  <text x="836" y="258" class="s">audit_log</text>
+  <text x="836" y="280" class="s">devices · sessions</text>
+  <text x="836" y="302" class="s">notes · allocation_log</text>
+  <text x="836" y="326" class="xs">Single node, single office.</text>
+
+  <path class="wire" d="M 744 190 L 816 190"/>
+
+  <!-- audit -->
+  <rect x="56" y="556" width="688" height="96" rx="10" fill="#fffdf7" stroke="#f0c36d" stroke-width="1.5"/>
+  <text x="76" y="584" class="t">Audit trail — written by the gate, the app and the gateway</text>
+  <text x="76" y="606" class="s">Every student view, contact reveal, stage change, note, export attempt and blocked request, with user, device, IP and time.</text>
+  <text x="76" y="628" class="xs">Managers read it in the app (/api/audit). Bulk export above 20 records is refused and the attempt is recorded.</text>
+  <path class="dash" d="M 424 472 L 424 552"/>
+
+  <!-- notes -->
+  <rect class="box" x="820" y="556" width="456" height="186" rx="10"/>
+  <text x="840" y="584" class="t">Design notes</text>
+  <text x="840" y="608" class="s">· The browser loads nothing from outside: CSP default-src 'self',</text>
+  <text x="852" y="626" class="s">no CDNs, no external fonts, no analytics.</text>
+  <text x="840" y="650" class="s">· Contacts are masked in every response; a reveal is a separate,</text>
+  <text x="852" y="668" class="s">logged action.</text>
+  <text x="840" y="692" class="s">· Raw provider payloads are kept beside the normalised timeline,</text>
+  <text x="852" y="710" class="s">so a disputed event can be replayed.</text>
+
+  <text x="40" y="790" class="xs">EduCRM · NOVA '26 AI Hackathon entry · architecture diagram · synthetic data only · outbound transports are simulated in this build</text>
+</svg>
