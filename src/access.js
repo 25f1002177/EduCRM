@@ -11,7 +11,9 @@ const DEVICE_ENROLL_CODE = process.env.DEVICE_ENROLL_CODE || 'NOVA-OFFICE-2026';
 
 function deviceSecret() {
   if (process.env.DEVICE_SECRET) return process.env.DEVICE_SECRET;
-  const p = path.join(__dirname, '..', 'data', 'device-secret');
+  const dir = path.join(__dirname, '..', 'data');
+  fs.mkdirSync(dir, { recursive: true });
+  const p = path.join(dir, 'device-secret');
   if (!fs.existsSync(p)) fs.writeFileSync(p, token(32), { mode: 0o600 });
   return fs.readFileSync(p, 'utf8').trim();
 }
