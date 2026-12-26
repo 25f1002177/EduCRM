@@ -29,6 +29,11 @@ app.use((req, res, next) => {
   next();
 });
 
+// A reviewer can always see the off-network screen, even on the open public demo.
+app.get('/blocked', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'blocked.html'));
+});
+
 app.use('/api', router);
 app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
 
@@ -40,6 +45,6 @@ app.use((err, req, res, next) => {
 const PORT = Number(process.env.PORT || 3000);
 app.listen(PORT, () => {
   console.log(`EduCRM on http://localhost:${PORT}`);
-  console.log(`Office network ranges: ${OFFICE_CIDRS.join(', ')}`);
+  console.log(`Office network ranges: ${OFFICE_CIDRS.join(', ')}${require('./src/access').DEMO_OPEN_NETWORK ? ' (DEMO_OPEN_NETWORK is on: every request is treated as inside)' : ''}`);
   console.log(`Device enrolment code: ${DEVICE_ENROLL_CODE}`);
 });

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EduCRM — off-network</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="gate">
+    <div class="gate-card">
+      <div class="gate-mark">E</div>
+      <h2>Student data is closed outside the office</h2>
+      <p>This request did not come from the office network, so EduCRM will not show any student
+         record. A counsellor working from home sees this screen instead of a read-only view.</p>
+      <p class="small muted">Allowed ranges are set by <code>OFFICE_CIDRS</code> on the server, and every
+         refusal is written to the audit log with the IP address.</p>
+      <a class="btn secondary" href="/">Back to sign in</a>
+    </div>
+  </div>
+</body>
+</html>

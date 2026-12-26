@@ -34,7 +34,12 @@ function clientIp(req) {
   return raw.replace('::ffff:', '');
 }
 
+// Public demo deployments set DEMO_OPEN_NETWORK=1 so a reviewer anywhere can open the app.
+// The control itself is unchanged and its blocked state is shown at /blocked.
+const DEMO_OPEN_NETWORK = process.env.DEMO_OPEN_NETWORK === '1';
+
 function isOfficeIp(ip) {
+  if (DEMO_OPEN_NETWORK) return true;
   // IPv6 loopback is the same machine as 127.0.0.1.
   const normalised = ip === '::1' ? '127.0.0.1' : ip;
   return OFFICE_CIDRS.some((cidr) => inCidr(normalised, cidr));
@@ -156,6 +161,6 @@ function logView(req, action, entity, entityId, extra) {
 }
 
 module.exports = {
-  OFFICE_CIDRS, DEVICE_ENROLL_CODE, parseCookies, clientIp, isOfficeIp,
+  OFFICE_CIDRS, DEVICE_ENROLL_CODE, DEMO_OPEN_NETWORK, parseCookies, clientIp, isOfficeIp,
   setDeviceCookie, currentDevice, requireOffice, requireDevice, requireSession, requireRole, logView,
 };

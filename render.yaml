@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: educrm
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: DB_PATH
+        value: /tmp/educrm.db
+      - key: DEVICE_SECRET
+        generateValue: true
+      - key: DEVICE_ENROLL_CODE
+        value: NOVA-OFFICE-2026
+      - key: GATEWAY_SECRET
+        generateValue: true
+      # Public demo: reviewers open it from anywhere. Unset this in a real office deployment.
+      - key: DEMO_OPEN_NETWORK
+        value: "1"
