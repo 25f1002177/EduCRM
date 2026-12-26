@@ -28,6 +28,14 @@ about 50 seconds to wake).
 - The database is SQLite on the host's ephemeral disk, re-seeded on every boot, so the demo always
   comes up populated and nothing a reviewer does persists.
 
+## Walkthrough video
+
+**Three minutes, screen-only, recorded against the live URL:** https://drive.google.com/file/d/15i9_5Jv1Tx8uLATMJZNrPWvVYYtLo_qA/view
+
+It walks the gate, the student timeline, masking and audit, the export refusal, device revoke, the
+channel gateway with lead allocation, the three role views and the cost sheet. The frame-by-frame
+timing sheet is `docs/video-timing-sheet.md`.
+
 ## Screens
 
 | | |
