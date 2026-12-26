@@ -8,7 +8,7 @@ function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 
 function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
 function int(min, max) { return min + Math.floor(rnd() * (max - min + 1)); }
 
-const PASSWORD = 'nova-demo-2026';
+const PASSWORD = 'admissions-nova-2026';
 
 const FIRST = ['Aarav','Isha','Rohan','Meera','Kabir','Ananya','Vikram','Sanya','Dev','Nisha','Arjun','Tara','Nikhil','Riya','Aditya','Kavya','Manav','Pooja','Siddharth','Neha','Yash','Shreya','Omkar','Lakshmi','Farhan','Zoya','Karthik','Anjali','Varun','Bhavna','Rohit','Sneha','Aman','Divya','Harish','Preeti','Naveen','Ira','Sahil','Trisha','Mohit','Aparna','Rahul','Nandini','Vivek','Sakshi','Ajay','Ritika','Suresh','Maya','Tanmay','Gauri','Akhil','Pallavi','Sanjay','Kritika','Deepak','Aishwarya','Girish','Rhea'];
 const LAST = ['Sharma','Iyer','Patel','Nair','Reddy','Ghosh','Mehta','Kulkarni','Singh','Bose','Menon','Chawla','Rao','Joshi','Dutta','Pillai','Verma','Shetty','Khan','Banerjee','Kapoor','Mishra','Desai','Sethi','Bhatt','Chopra'];
@@ -129,7 +129,7 @@ function seedDatabase(opts = {}) {
   console.log(`Seeded: ${db.prepare('SELECT COUNT(*) AS n FROM students').get().n} students, ` +
     `${db.prepare('SELECT COUNT(*) AS n FROM interactions').get().n} interactions, ` +
     `${db.prepare('SELECT COUNT(*) AS n FROM users').get().n} users.`);
-  console.log(`Demo password for every seeded account: ${PASSWORD}`);
+  console.log(`Sign-in password for every seeded account: ${PASSWORD}`);
   return true;
 }
 

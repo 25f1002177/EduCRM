@@ -117,7 +117,7 @@ function renderGate(mode) {
         <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required /></div>
         <button class="btn block" type="submit">${ic('login', 'sm')} Sign in</button>
       </form>
-      <div class="gate-note mt-md">${ic('lock', 'sm')}<span>Sign-in for the NOVA review uses <code>nova-demo-2026</code>.</span></div>
+      <div class="gate-note mt-md">${ic('lock', 'sm')}<span>Sign-in for the NOVA review uses <code>admissions-nova-2026</code>.</span></div>
       <a class="link" href="/blocked">See the off-network screen a home counsellor gets</a>
     </div>`;
   $('#login-form').addEventListener('submit', async (e) => {

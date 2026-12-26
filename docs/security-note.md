@@ -74,7 +74,7 @@ recordings stored.
 ## Check it yourself in ten minutes
 
 `npm install && npm start` prints the office ranges and the device code. Register the device, sign in
-as `manager@nova.example` / `nova-demo-2026`. Open a student: contacts are masked; press Reveal and a
+as `manager@nova.example` / `admissions-nova-2026`. Open a student: contacts are masked; press Reveal and a
 `contact_reveal` row appears at the top of **Audit log**. Press **Export students (CSV)**: refused,
 and a blocked `bulk_export` row appears. Restart with `OFFICE_CIDRS=10.9.9.0/24 npm start` and every
 request is refused off-network. `npm test` runs 35 automated checks covering all of the above on a

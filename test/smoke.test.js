@@ -105,7 +105,7 @@ async function main() {
   console.log('\nSign-in');
   const badLogin = await c.req('/api/auth/login', { method: 'POST', body: { email: 'manager@nova.example', password: 'nope' } });
   check('wrong password is refused', badLogin.status === 401);
-  const login = await c.req('/api/auth/login', { method: 'POST', body: { email: 'manager@nova.example', password: 'nova-demo-2026' } });
+  const login = await c.req('/api/auth/login', { method: 'POST', body: { email: 'manager@nova.example', password: 'admissions-nova-2026' } });
   check('manager signs in', login.status === 200 && login.json.user.role === 'manager');
 
   console.log('\nRequirement 1c - contacts masked');
@@ -180,7 +180,7 @@ async function main() {
   console.log('\nRoles');
   const rc = client(PORT);
   await rc.req('/api/devices/enroll', { method: 'POST', body: { code: 'NOVA-OFFICE-2026', label: 'Counsellor desktop' } });
-  await rc.req('/api/auth/login', { method: 'POST', body: { email: 'rahul.verma@nova.example', password: 'nova-demo-2026' } });
+  await rc.req('/api/auth/login', { method: 'POST', body: { email: 'rahul.verma@nova.example', password: 'admissions-nova-2026' } });
   const own = await rc.req('/api/students?limit=200');
   check('counsellor sees only their own students', own.status === 200 && own.json.students.every((s) => s.owner_name === 'Rahul Verma'),
     JSON.stringify((own.json.students || []).slice(0, 2)));

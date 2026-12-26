@@ -19,7 +19,7 @@ and the gateway sits in front of the channels. Everything else in the product is
 **https://educrm-xi01.onrender.com** (Render free plan, so the first visit after a quiet spell can take
 about 50 seconds to wake).
 
-- Sign in with `manager@nova.example` / `nova-demo-2026` (also `arjun.sethi@nova.example` for a team
+- Sign in with `manager@nova.example` / `admissions-nova-2026` (also `arjun.sethi@nova.example` for a team
   lead, `rahul.verma@nova.example` and `divya.nair@nova.example` for counsellors).
 - The public URL runs with `DEMO_OPEN_NETWORK=1` so a reviewer outside the office can still get in.
   The gate is not removed: it is the same code path, with the network check switched to demo mode, and
@@ -58,10 +58,10 @@ The console prints the office network ranges and the device registration code
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Manager | manager@nova.example | nova-demo-2026 |
-| Team lead (North) | arjun.sethi@nova.example | nova-demo-2026 |
-| Counsellor (North) | rahul.verma@nova.example | nova-demo-2026 |
-| Counsellor (South) | divya.nair@nova.example | nova-demo-2026 |
+| Manager | manager@nova.example | admissions-nova-2026 |
+| Team lead (North) | arjun.sethi@nova.example | admissions-nova-2026 |
+| Counsellor (North) | rahul.verma@nova.example | admissions-nova-2026 |
+| Counsellor (South) | divya.nair@nova.example | admissions-nova-2026 |
 
 All data is synthetic: 60 invented students, 337 interactions, 6 counsellors, 2 team leads, 1 manager.
 
