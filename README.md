@@ -30,7 +30,7 @@ about 50 seconds to wake).
 
 ## Walkthrough video
 
-**Three minutes, screen-only, recorded against the live URL:** https://drive.google.com/file/d/15i9_5Jv1Tx8uLATMJZNrPWvVYYtLo_qA/view
+**Three minutes, screen-only, recorded against the live URL:** https://drive.google.com/file/d/1K1d6LLZgXIWh3ZIuQHmQGWQItcBOi3JW/view
 
 It walks the gate, the student timeline, masking and audit, the export refusal, device revoke, the
 channel gateway with lead allocation, the three role views and the cost sheet. The frame-by-frame
