@@ -121,11 +121,25 @@ function findStudent(contact) {
   return null;
 }
 
+function maskedHandle(contact) {
+  if (contact.phone) {
+    const digits = String(contact.phone).replace(/\D/g, '');
+    const tail = digits.slice(-3);
+    const head = digits.slice(-10, -7);
+    return `+${digits.slice(0, digits.length - 10)}${head}\u2022\u2022\u2022\u2022${tail}`.replace('+', '+');
+  }
+  if (contact.email) {
+    const [user, domain] = String(contact.email).split('@');
+    return `${user.slice(0, 2)}\u2022\u2022\u2022@${domain || ''}`;
+  }
+  return 'channel contact';
+}
+
 function createLead(normalised) {
   const info = db.prepare(
     `INSERT INTO students (full_name, phone, email, source_channel, stage) VALUES (?, ?, ?, ?, 'new')`
   ).run(
-    normalised.contact.name || 'Unknown contact',
+    normalised.contact.name || `Lead ${maskedHandle(normalised.contact)}`,
     normalised.contact.phone || null,
     normalised.contact.email || null,
     normalised.channel,
