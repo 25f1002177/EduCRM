@@ -3,10 +3,36 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>EduCRM</title>
+  <title>EduCRM · admissions</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <!-- Inline icon sprite: the app loads nothing from outside the office network. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.4 6-5.4s6 2.1 6 5.4"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M18 14.6c2 .7 3 2.6 3 5.4"/></symbol>
+    <symbol id="i-columns" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="8" rx="1.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.2-2.9 7.6-7 9-4.1-1.4-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7 2 2 0 0 1 6.5 3.5z"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24"><path d="M20 11.7a8 8 0 0 1-11.8 7L4 20l1.3-4A8 8 0 1 1 20 11.7z"/><path d="M9 9.5c.6 2.4 2.6 4.3 5 5 .8.2 1.2-.4 1.3-1.1l-1.7-.8-.9.8a5.6 5.6 0 0 1-2.6-2.6l.8-.9-.8-1.7c-.7.1-1.3.5-1.1 1.3z"/></symbol>
+    <symbol id="i-sms" viewBox="0 0 24 24"><path d="M20 15.5A2.5 2.5 0 0 1 17.5 18H8l-4 3v-5.5A2.5 2.5 0 0 1 6.5 13h11A2.5 2.5 0 0 1 20 15.5z"/><path d="M7 8h10"/><path d="M7 5h6"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 12.5A3.5 3.5 0 0 1 16.5 16H9l-5 4V7.5A3.5 3.5 0 0 1 7.5 4h9A3.5 3.5 0 0 1 20 7.5z"/><path d="M9 10h6"/><path d="M9 13h3"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 11l6-3v8l-6-3z"/></symbol>
+    <symbol id="i-walkin" viewBox="0 0 24 24"><path d="M4 21V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v15"/><path d="M16 12h3a1 1 0 0 1 1 1v8"/><path d="M3 21h18"/><circle cx="11" cy="10" r="1.4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v10"/><path d="M8 11l4 4 4-4"/><path d="M4 19h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10" width="15" height="10" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/></symbol>
+    <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M3 4l18 16"/><path d="M8.5 12.5a5 5 0 0 1 6 0"/><path d="M5 9a11 11 0 0 1 5-2.5"/><path d="M14 6.6A11 11 0 0 1 19 9"/><circle cx="12" cy="18" r="1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-login" viewBox="0 0 24 24"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M4 12h10"/><path d="M11 8l4 4-4 4"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3.5-6.5L4 12z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  </svg>
+
   <div id="gate" class="gate hidden"></div>
 
   <div id="shell" class="shell hidden">
@@ -15,20 +41,26 @@
         <span class="brand-mark">E</span>
         <div>
           <strong>EduCRM</strong>
-          <small>NOVA '26 · TAWG Creatology</small>
+          <small>NOVA '26 · TAWG</small>
         </div>
       </div>
       <nav id="nav">
-        <button data-view="dashboard" class="active">Dashboard</button>
-        <button data-view="leads">Leads</button>
-        <button data-view="pipeline">Pipeline</button>
-        <button data-view="audit">Audit log</button>
-        <button data-view="devices">Devices</button>
+        <button data-view="dashboard" class="active"><svg class="ic"><use href="#i-grid"/></svg><span>Dashboard</span></button>
+        <button data-view="leads"><svg class="ic"><use href="#i-users"/></svg><span>Leads</span></button>
+        <button data-view="pipeline"><svg class="ic"><use href="#i-columns"/></svg><span>Pipeline</span></button>
+        <button data-view="audit"><svg class="ic"><use href="#i-shield"/></svg><span>Audit log</span></button>
+        <button data-view="devices"><svg class="ic"><use href="#i-monitor"/></svg><span>Devices</span></button>
       </nav>
       <div class="sidebar-foot">
-        <div id="office-badge" class="badge ok">Office network</div>
+        <div class="status-line"><span class="dot"></span>Office network</div>
         <div id="device-line" class="muted small"></div>
-        <div id="user-line" class="muted small"></div>
+        <div class="user-chip">
+          <span class="avatar" id="user-initials"></span>
+          <div>
+            <div class="who" id="user-name"></div>
+            <div class="role" id="user-role"></div>
+          </div>
+        </div>
         <button id="logout" class="link">Sign out</button>
       </div>
     </aside>
@@ -37,10 +69,13 @@
       <header class="topbar">
         <div>
           <h1 id="view-title">Dashboard</h1>
-          <p id="view-sub" class="muted small"></p>
+          <p class="sub" id="view-sub"></p>
         </div>
         <div class="topbar-actions">
-          <button id="export-btn" class="ghost">Export students (CSV)</button>
+          <label class="search"><svg class="ic sm"><use href="#i-search"/></svg>
+            <input id="global-search" placeholder="Search a student, then Enter" />
+          </label>
+          <button id="export-btn" class="ghost"><svg class="ic sm"><use href="#i-download"/></svg> Export</button>
         </div>
       </header>
 

@@ -2,11 +2,24 @@
 
 const state = {
   user: null, view: 'dashboard', students: [], metrics: null,
-  audit: [], devices: [], openStudent: null, channels: ['call','whatsapp','sms','email','webchat','video','walkin'],
+  audit: [], devices: [], openStudent: null,
+  channels: ['call', 'whatsapp', 'sms', 'email', 'webchat', 'video', 'walkin'],
 };
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Inline icon sprite, so nothing is loaded from outside the office.
+function ic(name, cls) {
+  return `<svg class="ic${cls ? ` ${cls}` : ''}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+}
+const CHANNEL_ICON = {
+  call: 'phone', whatsapp: 'whatsapp', sms: 'sms', email: 'mail',
+  webchat: 'chat', video: 'video', walkin: 'walkin',
+};
+function initials(name) {
+  return String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+}
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
@@ -43,8 +56,10 @@ async function boot() {
     state.user = me.user;
     $('#gate').classList.add('hidden');
     $('#shell').classList.remove('hidden');
-    $('#user-line').textContent = `${me.user.name} · ${me.user.role.replace('_', ' ')}`;
-    $('#device-line').textContent = `Device: ${me.device.label}`;
+    $('#user-name').textContent = me.user.name;
+    $('#user-role').textContent = me.user.role.replace('_', ' ');
+    $('#user-initials').textContent = initials(me.user.name);
+    $('#device-line').textContent = me.device.label;
     showView(state.view);
   } catch (err) {
     $('#shell').classList.add('hidden');
@@ -60,24 +75,27 @@ function renderGate(mode) {
   if (mode === 'off_network') {
     gate.innerHTML = `
       <div class="gate-card">
+        <div class="gate-mark">${ic('shield', 'lg')}</div>
         <h2>Student data is closed outside the office</h2>
-        <p>This request did not come from the office network, so EduCRM will not show any student record.
-           Connect to the office network (or the office VPN) and reload.</p>
-        <p class="small muted">Ranges allowed: see <code>OFFICE_CIDRS</code> in the server environment.</p>
+        <p>This request did not come from the office network, so EduCRM will not show any student
+           record. Connect to the office network or the office VPN and reload.</p>
+        <div class="gate-note">${ic('wifi-off', 'sm')}<span>The allowed ranges are set by <code>OFFICE_CIDRS</code> on the server. Every refusal is written to the audit log with the IP address.</span></div>
+        <button class="btn block" onclick="location.reload()">${ic('refresh', 'sm')} Try again</button>
       </div>`;
     return;
   }
   if (mode === 'enroll') {
     gate.innerHTML = `
       <div class="gate-card">
+        <div class="gate-mark">${ic('monitor', 'lg')}</div>
         <h2>Register this device</h2>
         <p>Only registered office devices can open student data. This device is on the office network but is not registered yet.</p>
         <form id="enroll-form">
           <div class="field"><label>Device label</label><input name="label" placeholder="Reception desktop 2" required /></div>
           <div class="field"><label>Registration code</label><input name="code" placeholder="From the IT desk" required /></div>
-          <button class="btn" type="submit">Register device</button>
+          <button class="btn block" type="submit">${ic('check', 'sm')} Register device</button>
         </form>
-        <p class="small muted mt-md">The code is printed in the server console at start-up (DEVICE_ENROLL_CODE).</p>
+        <p class="small muted mt-md">The code is printed in the server console at start-up (<code>DEVICE_ENROLL_CODE</code>).</p>
       </div>`;
     $('#enroll-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -91,14 +109,16 @@ function renderGate(mode) {
   }
   gate.innerHTML = `
     <div class="gate-card">
-      <h2>Sign in</h2>
-      <p>EduCRM admissions. Every view of a student record is logged against your name and this device.</p>
+      <div class="gate-mark">E</div>
+      <h2>Sign in to EduCRM</h2>
+      <p>Admissions counselling. Every view of a student record is logged against your name and this device.</p>
       <form id="login-form">
-        <div class="field"><label>Work email</label><input name="email" type="email" autocomplete="username" required /></div>
+        <div class="field"><label>Work email</label><input name="email" type="email" autocomplete="username" placeholder="you@institute.example" required /></div>
         <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required /></div>
-        <button class="btn" type="submit">Sign in</button>
+        <button class="btn block" type="submit">${ic('login', 'sm')} Sign in</button>
       </form>
-      <p class="small muted mt-md">Demo accounts use the password <code>nova-demo-2026</code> (seeded, synthetic data).</p>
+      <div class="gate-note mt-md">${ic('lock', 'sm')}<span>Demo accounts use <code>nova-demo-2026</code>. Synthetic data only.</span></div>
+      <a class="link" href="/blocked">See the off-network screen a home counsellor gets</a>
     </div>`;
   $('#login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -118,6 +138,7 @@ const TITLES = {
   audit: ['Audit log', 'Who opened what, from which device.'],
   devices: ['Devices', 'Registered office devices that may open student data.'],
 };
+const STAGES = ['new', 'contacted', 'counselled', 'application', 'offer', 'enrolled', 'lost'];
 
 function showView(name) {
   state.view = name;
@@ -142,47 +163,46 @@ async function loadDashboard() {
     state.metrics = m;
     const total = m.by_stage.reduce((a, r) => a + r.n, 0);
     const maxChannel = Math.max(1, ...m.by_channel.map((r) => r.n));
-    const stageOrder = ['new','contacted','counselled','application','offer','enrolled','lost'];
     const maxStage = Math.max(1, ...m.by_stage.map((r) => r.n));
     el.innerHTML = `
       <div class="cards">
-        <div class="card"><div class="k">Students in the CRM</div><div class="v">${total}</div></div>
-        <div class="card"><div class="k">Interactions on timelines</div><div class="v">${m.interactions}</div></div>
-        <div class="card"><div class="k">Blocked actions</div><div class="v">${m.blocked_actions}</div></div>
-        <div class="card"><div class="k">Contact reveals</div><div class="v">${m.contact_reveals}</div></div>
+        <div class="card"><div class="k">${ic('users', 'sm')} Students in the CRM</div><div class="v">${total}</div><div class="hint">synthetic seed data</div></div>
+        <div class="card"><div class="k">${ic('chat', 'sm')} Interactions on timelines</div><div class="v">${m.interactions}</div><div class="hint">all seven channels</div></div>
+        <div class="card"><div class="k">${ic('shield', 'sm')} Blocked actions</div><div class="v">${m.blocked_actions}</div><div class="hint">refused and logged</div></div>
+        <div class="card"><div class="k">${ic('eye', 'sm')} Contact reveals</div><div class="v">${m.contact_reveals}</div><div class="hint">each one audited</div></div>
       </div>
       <div class="two-col">
         <div class="panel">
-          <h2>Channel mix</h2>
+          <div class="panel-head"><h2>Channel mix</h2><span class="pill count">${m.by_channel.length} channels</span></div>
           <div class="bars">
             ${m.by_channel.map((r) => `
               <div class="bar-row">
-                <span class="chip ${esc(r.channel)}">${esc(r.channel)}</span>
+                <span class="chip ${esc(r.channel)}">${ic(CHANNEL_ICON[r.channel] || 'chat', 'sm')}${esc(r.channel)}</span>
                 <div class="bar-track"><div class="bar-fill" data-w="${Math.round((r.n / maxChannel) * 100)}"></div></div>
-                <span class="muted">${r.n}</span>
+                <span class="num">${r.n}</span>
               </div>`).join('')}
           </div>
         </div>
         <div class="panel">
-          <h2>Pipeline</h2>
+          <div class="panel-head"><h2>Pipeline</h2><span class="pill count">${total} students</span></div>
           <div class="bars">
-            ${stageOrder.map((stage) => {
+            ${STAGES.map((stage) => {
               const row = m.by_stage.find((r) => r.stage === stage) || { n: 0 };
               return `<div class="bar-row">
                 <span>${stage}</span>
                 <div class="bar-track"><div class="bar-fill" data-w="${Math.round((row.n / maxStage) * 100)}"></div></div>
-                <span class="muted">${row.n}</span>
+                <span class="num">${row.n}</span>
               </div>`;
             }).join('')}
           </div>
         </div>
       </div>
       <div class="panel">
-        <h2>Push a channel event through the gateway</h2>
-        <p class="small muted">This posts a signed payload to <code>/api/gateway/&lt;channel&gt;</code>. A number that is not in the CRM creates a lead and allocates it to the counsellor with the most room.</p>
+        <div class="panel-head"><h2>Push a channel event through the gateway</h2><span class="pill count">demo control</span></div>
+        <p class="small muted">Posts a signed payload to <code>/api/gateway/&lt;channel&gt;</code>. A number that is not in the CRM creates a lead and allocates it to the counsellor with the most room.</p>
         <div class="row">
           <select id="sim-channel">${state.channels.map((c) => `<option>${c}</option>`).join('')}</select>
-          <button class="btn" id="sim-send">Send sample event</button>
+          <button class="btn" id="sim-send">${ic('send', 'sm')} Send sample event</button>
         </div>
         <div class="field mt-sm">
           <label>Payload</label>
@@ -190,6 +210,7 @@ async function loadDashboard() {
         </div>
       </div>`;
     el.querySelectorAll('.bar-fill').forEach((b) => { b.style.width = `${b.dataset.w}%`; });
+
     const samples = {
       call: { call_sid: '', direction: 'inbound', from: '+919812345670', duration_s: 252, agent_ext: '204', transcript_summary: 'Asked about BBA fees, hostel and the January intake.' },
       whatsapp: { wa_message_id: '', from: '+919812345670', text: 'Is the application deadline still open for the January intake?', timestamp: '' },
@@ -236,21 +257,25 @@ async function loadLeads() {
     const data = await api('/api/leads');
     el.innerHTML = `
       <div class="panel">
-        <h2>${data.count} open leads</h2>
-        <table>
-          <thead><tr><th>Name</th><th>City</th><th>Programme</th><th>Owner</th><th>Source</th><th>Created</th></tr></thead>
-          <tbody>
-            ${data.leads.map((s) => `
-              <tr data-id="${s.id}">
-                <td><strong>${esc(s.name)}</strong></td>
-                <td>${esc(s.city || '—')}</td>
-                <td>${esc(s.programme || '—')}</td>
-                <td>${esc(s.owner_name || 'Unassigned')}</td>
-                <td><span class="chip ${esc(s.source_channel || '')}">${esc(s.source_channel || '—')}</span></td>
-                <td class="muted">${esc(s.created_at)}</td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
+        <div class="panel-head"><h2>Open leads</h2><span class="pill count">${data.count}</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Student</th><th>Programme</th><th>Owner</th><th>Source</th><th>Created</th></tr></thead>
+            <tbody>
+              ${data.leads.map((s) => `
+                <tr data-id="${s.id}">
+                  <td data-label="Student"><div class="row">
+                    <span class="avatar">${esc(initials(s.name))}</span>
+                    <span><span class="name">${esc(s.name)}</span><br /><span class="row-sub">${esc(s.city || 'city not set')}</span></span>
+                  </div></td>
+                  <td data-label="Programme">${esc(s.programme || '—')}</td>
+                  <td data-label="Owner">${esc(s.owner_name || 'Unassigned')}</td>
+                  <td data-label="Source"><span class="chip ${esc(s.source_channel || '')}">${ic(CHANNEL_ICON[s.source_channel] || 'chat', 'sm')}${esc(s.source_channel || '—')}</span></td>
+                  <td data-label="Created" class="row-sub">${esc(s.created_at)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
       </div>`;
     el.querySelectorAll('tbody tr').forEach((tr) => tr.addEventListener('click', () => openStudent(tr.dataset.id)));
   } catch (err) { el.innerHTML = `<div class="panel">${esc(err.message)}</div>`; }
@@ -262,16 +287,15 @@ async function loadPipeline() {
   try {
     const data = await api('/api/students?limit=200');
     state.students = data.students;
-    const stages = ['new','contacted','counselled','application','offer','enrolled','lost'];
     el.innerHTML = `<div class="board">
-      ${stages.map((stage) => {
+      ${STAGES.map((stage) => {
         const rows = data.students.filter((s) => s.stage === stage);
         return `<div class="col">
-          <h3>${stage}<span>${rows.length}</span></h3>
+          <div class="col-head"><span>${stage}</span><span class="pill count">${rows.length}</span></div>
           ${rows.map((s) => `<div class="mini" data-id="${s.id}">
-            <strong>${esc(s.name)}</strong>
-            <span class="muted small">${esc(s.city || '')}${s.programme ? ' · ' + esc(s.programme) : ''}</span><br />
-            <span class="muted small">${esc(s.owner_name || 'Unassigned')}</span>
+            <div class="who">${esc(s.name)}</div>
+            <div class="meta">${esc(s.city || '')}${s.programme ? ' · ' + esc(s.programme) : ''}</div>
+            <div class="own"><span class="avatar">${esc(initials(s.owner_name || '?'))}</span>${esc(s.owner_name || 'Unassigned')}</div>
           </div>`).join('')}
         </div>`;
       }).join('')}
@@ -287,20 +311,24 @@ async function loadAudit() {
     const data = await api('/api/audit?limit=200');
     el.innerHTML = `
       <div class="panel">
-        <h2>${data.entries.length} most recent entries</h2>
-        <table>
-          <thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Record</th><th>Result</th><th>Device / IP</th></tr></thead>
-          <tbody>
-            ${data.entries.map((e) => `<tr>
-              <td class="muted">${esc(e.ts)}</td>
-              <td>${esc(e.actor_email || '—')}</td>
-              <td>${esc(e.action)}</td>
-              <td>${esc(e.entity || '')}${e.entity_id ? ' #' + esc(e.entity_id) : ''}</td>
-              <td>${e.outcome === 'blocked' ? '<span class="chip blocked">blocked</span>' : 'allowed'}</td>
-              <td class="muted small">${esc((e.device_fingerprint || '').slice(0, 10))} · ${esc(e.ip || '')}</td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
+        <div class="panel-head"><h2>Most recent entries</h2><span class="pill count">${data.entries.length}</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Who</th><th>Action</th><th>Record</th><th>Result</th><th>Device / IP</th></tr></thead>
+            <tbody>
+              ${data.entries.map((e) => `<tr>
+                <td data-label="Time" class="row-sub">${esc(e.ts)}</td>
+                <td data-label="Who">${esc(e.actor_email || '—')}</td>
+                <td data-label="Action">${esc(e.action)}</td>
+                <td data-label="Record">${esc(e.entity || '')}${e.entity_id ? ' #' + esc(e.entity_id) : ''}</td>
+                <td data-label="Result">${e.outcome === 'blocked'
+                  ? `<span class="pill blocked">${ic('x', 'sm')} blocked</span>`
+                  : `<span class="pill ok">${ic('check', 'sm')} allowed</span>`}</td>
+                <td data-label="Device / IP" class="mono muted">${esc((e.device_fingerprint || '').slice(0, 10))} · ${esc(e.ip || '')}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
       </div>`;
   } catch (err) {
     el.innerHTML = `<div class="panel">${esc(err.message === 'Your role cannot open this view.' ? 'Only team leads and managers can open the audit log.' : err.message)}</div>`;
@@ -314,20 +342,23 @@ async function loadDevices() {
     const data = await api('/api/devices');
     el.innerHTML = `
       <div class="panel">
-        <h2>${data.devices.length} devices</h2>
-        <table>
-          <thead><tr><th>Label</th><th>Fingerprint</th><th>Status</th><th>Registered</th><th>Last seen</th><th></th></tr></thead>
-          <tbody>
-            ${data.devices.map((d) => `<tr>
-              <td>${esc(d.label)}</td>
-              <td class="muted small">${esc(d.fingerprint)}</td>
-              <td>${esc(d.status)}</td>
-              <td class="muted">${esc(d.registered_at)}</td>
-              <td class="muted">${esc(d.last_seen_at || '—')}</td>
-              <td>${d.status === 'active' ? `<button class="ghost" data-revoke="${d.id}">Revoke</button>` : ''}</td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
+        <div class="panel-head"><h2>Registered devices</h2><span class="pill count">${data.devices.length}</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Label</th><th>Fingerprint</th><th>Status</th><th>Registered</th><th>Last seen</th><th></th></tr></thead>
+            <tbody>
+              ${data.devices.map((d) => `<tr>
+                <td data-label="Label"><span class="name">${esc(d.label)}</span></td>
+                <td data-label="Fingerprint" class="mono muted">${esc(d.fingerprint)}</td>
+                <td data-label="Status">${d.status === 'active'
+                  ? '<span class="pill ok">active</span>' : '<span class="pill blocked">revoked</span>'}</td>
+                <td data-label="Registered" class="row-sub">${esc(d.registered_at)}</td>
+                <td data-label="Last seen" class="row-sub">${esc(d.last_seen_at || '—')}</td>
+                <td>${d.status === 'active' ? `<button class="ghost" data-revoke="${d.id}">Revoke</button>` : ''}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
       </div>`;
     el.querySelectorAll('[data-revoke]').forEach((b) => b.addEventListener('click', async (e) => {
       e.stopPropagation();
@@ -349,57 +380,58 @@ async function openStudent(id) {
     const data = await api(`/api/students/${id}`);
     const s = data.student;
     state.openStudent = s;
-    const stages = ['new','contacted','counselled','application','offer','enrolled','lost'];
     drawer.innerHTML = `
-      <button class="ghost close" id="drawer-close">Close</button>
-      <h2>${esc(s.name)}</h2>
-      <p class="muted small">#${s.id} · ${esc(s.city || 'city not set')} · ${esc(s.programme || 'programme not set')} · owner ${esc(s.owner_name || 'unassigned')}</p>
-
-      <div class="panel mt-md">
-        <h2>Contact</h2>
-        <div class="row mb-sm">
-          <span>Phone</span><strong id="phone-val">${esc(s.phone || '—')}</strong>
-          <button class="reveal" data-reveal="phone">Reveal</button>
+      <div class="drawer-head">
+        <div>
+          <h2>${esc(s.name)}</h2>
+          <p class="small muted">#${s.id} · ${esc(s.city || 'city not set')} · ${esc(s.programme || 'programme not set')}</p>
         </div>
-        <div class="row">
-          <span>Email</span><strong id="email-val">${esc(s.email || '—')}</strong>
-          <button class="reveal" data-reveal="email">Reveal</button>
-        </div>
-        <p class="small muted mt-sm">Contacts stay masked by default. A reveal is written to the audit log with your name and this device.</p>
+        <button class="ghost close" id="drawer-close">${ic('x', 'sm')} Close</button>
       </div>
 
-      <div class="panel">
-        <h2>Stage</h2>
-        <select id="stage-select">${stages.map((st) => `<option value="${st}"${st === s.stage ? ' selected' : ''}>${st}</option>`).join('')}</select>
+      <div class="section">
+        <h3>Contact</h3>
+        <div class="kv"><span class="k">Phone</span><span class="end"><span class="v mono" id="phone-val">${esc(s.phone || '—')}</span><button class="reveal" data-reveal="phone">Reveal</button></span></div>
+        <div class="kv"><span class="k">Email</span><span class="end"><span class="v mono" id="email-val">${esc(s.email || '—')}</span><button class="reveal" data-reveal="email">Reveal</button></span></div>
+        <p class="note mt-sm">${ic('lock', 'sm')} Contacts stay masked by default. A reveal is written to the audit log with your name and this device.</p>
       </div>
 
-      <div class="panel">
-        <h2>Timeline · ${data.interactions.length} events</h2>
+      <div class="section">
+        <h3>Stage</h3>
+        <select id="stage-select">${STAGES.map((st) => `<option value="${st}"${st === s.stage ? ' selected' : ''}>${st}</option>`).join('')}</select>
+        <p class="small muted mt-note">Owner: ${esc(s.owner_name || 'unassigned')}</p>
+      </div>
+
+      <div class="section">
+        <h3>Timeline · ${data.interactions.length} events</h3>
         <div class="timeline">
           ${data.interactions.map((i) => `<div class="tl-item">
-            <div class="when">${esc(i.occurred_at)} · <span class="chip ${esc(i.channel)}">${esc(i.channel)}</span> ${esc(i.direction)}</div>
-            <div class="what">${esc(i.summary)}${i.body ? ` — <span class="muted">${esc(i.body)}</span>` : ''}</div>
+            <div class="tl-icon ${esc(i.channel)}">${ic(CHANNEL_ICON[i.channel] || 'chat', 'sm')}</div>
+            <div>
+              <div class="tl-when"><span class="chip ${esc(i.channel)}">${esc(i.channel)}</span> ${esc(i.direction)} · ${esc(i.occurred_at)}</div>
+              <div class="tl-what">${esc(i.summary)}${i.body ? ` <span class="muted">— ${esc(i.body)}</span>` : ''}</div>
+            </div>
           </div>`).join('')}
         </div>
       </div>
 
-      <div class="panel">
-        <h2>Message the student</h2>
+      <div class="section">
+        <h3>Message the student</h3>
         <div class="field">
           <select id="msg-channel">${state.channels.map((c) => `<option>${c}</option>`).join('')}</select>
         </div>
         <div class="field"><textarea id="msg-body" placeholder="What do you want to send?"></textarea></div>
-        <button class="btn" id="msg-send">Send</button>
+        <button class="btn" id="msg-send">${ic('send', 'sm')} Send</button>
         <p class="small muted mt-note">Demo transport: the message is recorded on the timeline through the same gateway; no real provider is called.</p>
       </div>
 
-      <div class="panel">
-        <h2>Add a note</h2>
+      <div class="section">
+        <h3>Add a note</h3>
         <div class="field"><textarea id="note-body" placeholder="Internal note"></textarea></div>
         <button class="btn secondary" id="note-save">Save note</button>
-        ${data.notes.map((n) => `<div class="tl-item mt-sm">
-          <div class="when">${esc(n.created_at)} · ${esc(n.user_name || '')}</div>
-          <div class="what">${esc(n.body)}</div>
+        ${data.notes.map((n) => `<div class="note mt-sm">
+          <div class="small muted">${esc(n.created_at)} · ${esc(n.user_name || '')}</div>
+          <div>${esc(n.body)}</div>
         </div>`).join('')}
       </div>`;
     $('#drawer-close').addEventListener('click', () => drawer.classList.add('hidden'));
@@ -409,7 +441,7 @@ async function openStudent(id) {
         const r = await api(`/api/students/${s.id}/reveal`, { method: 'POST', body: { field, reason: 'counselling call' } });
         $(`#${field}-val`).textContent = r.value || '—';
         b.remove();
-        toast(`Contact revealed and logged.`);
+        toast('Contact revealed and logged.');
       } catch (err) { toast(err.message, true); }
     }));
     $('#stage-select').addEventListener('change', async (e) => {
@@ -468,5 +500,17 @@ document.addEventListener('DOMContentLoaded', () => {
       toast('Exported.');
     } catch (err) { toast(err.message, true); }
   });
+  const search = $('#global-search');
+  if (search) {
+    search.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const q = search.value.trim();
+      showView('leads');
+      if (!q) return;
+      api(`/api/students?q=${encodeURIComponent(q)}&limit=50`).then((r) => {
+        if (r.students.length === 1) openStudent(r.students[0].id);
+      }).catch(() => {});
+    });
+  }
   boot();
 });
