@@ -210,3 +210,34 @@ td .name { font-weight: 600; }
   td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted-2); margin-bottom: 1px; }
   .bar-row { grid-template-columns: 104px 1fr 38px; }
 }
+
+/* skeleton placeholders: never a bare "Loading..." on screen */
+.sk { pointer-events: none; }
+.sk-bar { height: 10px; border-radius: 6px; background: linear-gradient(90deg, #eef1f5 25%, #f6f8fa 37%, #eef1f5 63%); background-size: 400% 100%; animation: skshine 1.4s ease-in-out infinite; margin: 8px 0; }
+.sk-bar.tall { height: 22px; }
+.sk-bar.w30 { width: 30%; } .sk-bar.w35 { width: 35%; } .sk-bar.w40 { width: 40%; }
+.sk-bar.w55 { width: 55%; } .sk-bar.w60 { width: 60%; } .sk-bar.w70 { width: 70%; } .sk-bar.w80 { width: 80%; }
+.sk-cards .card { min-height: 96px; }
+.sk-drawer { padding: 4px 0; }
+@keyframes skshine { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* phones: the brief has counsellors on phones, so the narrow layout has to hold */
+@media (max-width: 480px) {
+  html, body { overflow-x: hidden; }
+  h1 { font-size: 17px; }
+  .topbar .sub { font-size: 12px; }
+  .main { padding: 12px 12px 72px; }
+  .cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card { padding: 12px; }
+  .card .k { font-size: 11px; }
+  .card .v { font-size: 20px; }
+  .card .hint { font-size: 11px; }
+  .bar-row { grid-template-columns: 84px 1fr 30px; font-size: 12px; }
+  .board { grid-template-columns: repeat(7, 86vw); gap: 10px; }
+  .toast { left: 12px; right: 12px; transform: none; max-width: none; font-size: 12.5px; }
+  .panel { padding: 12px; }
+  .drawer { padding: 14px 14px 56px; }
+  .drawer-head h2 { font-size: 17px; }
+  #global-search { font-size: 13px; }
+  table tbody tr { padding: 10px; }
+}

@@ -139,6 +139,13 @@ const TITLES = {
   devices: ['Devices', 'Registered office devices that may open student data.'],
 };
 const STAGES = ['new', 'contacted', 'counselled', 'application', 'offer', 'enrolled', 'lost'];
+const SKELETON = `<div class="cards sk-cards">
+  <div class="card sk"><div class="sk-bar w40"></div><div class="sk-bar tall w55"></div><div class="sk-bar w35"></div></div>
+  <div class="card sk"><div class="sk-bar w40"></div><div class="sk-bar tall w55"></div><div class="sk-bar w35"></div></div>
+  <div class="card sk"><div class="sk-bar w40"></div><div class="sk-bar tall w55"></div><div class="sk-bar w35"></div></div>
+  <div class="card sk"><div class="sk-bar w40"></div><div class="sk-bar tall w55"></div><div class="sk-bar w35"></div></div>
+</div>
+<div class="panel sk"><div class="sk-bar w30"></div><div class="sk-bar"></div><div class="sk-bar w80"></div><div class="sk-bar w70"></div><div class="sk-bar w60"></div></div>`;
 
 function showView(name) {
   state.view = name;
@@ -148,6 +155,8 @@ function showView(name) {
   const [title, sub] = TITLES[name];
   $('#view-title').textContent = title;
   $('#view-sub').textContent = sub;
+  const gs = $('#global-search');
+  if (gs && document.activeElement !== gs) gs.value = '';
   if (name === 'dashboard') loadDashboard();
   if (name === 'leads') loadLeads();
   if (name === 'pipeline') loadPipeline();
@@ -157,7 +166,7 @@ function showView(name) {
 
 async function loadDashboard() {
   const el = $('#view-dashboard');
-  el.innerHTML = '<div class="panel muted">Loading…</div>';
+  el.innerHTML = SKELETON;
   try {
     const m = await api('/api/metrics');
     state.metrics = m;
@@ -252,7 +261,7 @@ async function loadDashboard() {
 
 async function loadLeads() {
   const el = $('#view-leads');
-  el.innerHTML = '<div class="panel muted">Loading…</div>';
+  el.innerHTML = SKELETON;
   try {
     const data = await api('/api/leads');
     el.innerHTML = `
@@ -283,7 +292,7 @@ async function loadLeads() {
 
 async function loadPipeline() {
   const el = $('#view-pipeline');
-  el.innerHTML = '<div class="panel muted">Loading…</div>';
+  el.innerHTML = SKELETON;
   try {
     const data = await api('/api/students?limit=200');
     state.students = data.students;
@@ -306,7 +315,7 @@ async function loadPipeline() {
 
 async function loadAudit() {
   const el = $('#view-audit');
-  el.innerHTML = '<div class="panel muted">Loading…</div>';
+  el.innerHTML = SKELETON;
   try {
     const data = await api('/api/audit?limit=200');
     el.innerHTML = `
@@ -337,7 +346,7 @@ async function loadAudit() {
 
 async function loadDevices() {
   const el = $('#view-devices');
-  el.innerHTML = '<div class="panel muted">Loading…</div>';
+  el.innerHTML = SKELETON;
   try {
     const data = await api('/api/devices');
     el.innerHTML = `
@@ -375,7 +384,7 @@ async function loadDevices() {
 async function openStudent(id) {
   const drawer = $('#drawer');
   drawer.classList.remove('hidden');
-  drawer.innerHTML = '<p class="muted">Loading…</p>';
+  drawer.innerHTML = `<div class="sk-drawer">${'<div class="sk-bar"></div>'.repeat(6)}</div>`;
   try {
     const data = await api(`/api/students/${id}`);
     const s = data.student;
