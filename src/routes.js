@@ -296,9 +296,12 @@ router.post('/export', requireOffice, requireDevice, requireSession, (req, res) 
       outcome: 'blocked', ip: clientIp(req), device_fingerprint: req.device.fingerprint,
       meta: { rows: count, requested, cap: MAX_EXPORT_ROWS, role: req.user.role },
     });
+    const reason = req.user.role !== 'manager'
+      ? 'Bulk export needs a manager.'
+      : `${count} records is above the ${MAX_EXPORT_ROWS}-record cap for this office.`;
     return res.status(403).json({
       error: 'bulk_export_blocked',
-      message: `Bulk export is blocked. ${count} records is above the ${MAX_EXPORT_ROWS}-record cap for this office, and export needs a manager. Open records one at a time instead.`,
+      message: `Bulk export is blocked. ${reason} Open records one at a time instead.`,
       rows: count,
       cap: MAX_EXPORT_ROWS,
     });
