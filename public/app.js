@@ -4,6 +4,7 @@ const state = {
   user: null, view: 'dashboard', students: [], metrics: null,
   audit: [], devices: [], openStudent: null,
   channels: ['call', 'whatsapp', 'sms', 'email', 'webchat', 'video', 'walkin'],
+  sim: 'call',
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -210,7 +211,7 @@ async function loadDashboard() {
         <div class="panel-head"><h2>Push a channel event through the gateway</h2><span class="pill count">live gateway</span></div>
         <p class="small muted">Posts a signed payload to <code>/api/gateway/&lt;channel&gt;</code>. A number that is not in the CRM creates a lead and allocates it to the counsellor with the most room.</p>
         <div class="row">
-          <select id="sim-channel">${state.channels.map((c) => `<option>${c}</option>`).join('')}</select>
+          <select id="sim-channel">${state.channels.map((c) => `<option${c === state.sim ? ' selected' : ''}>${c}</option>`).join('')}</select>
           <button class="btn" id="sim-send">${ic('send', 'sm')} Push event</button>
         </div>
         <div class="field mt-sm">
@@ -240,7 +241,7 @@ async function loadDashboard() {
       if ('started_at' in payload) payload.started_at = stamp;
       $('#sim-payload').value = JSON.stringify(payload, null, 2);
     };
-    $('#sim-channel').addEventListener('change', fill);
+    $('#sim-channel').addEventListener('change', () => { state.sim = $('#sim-channel').value; fill(); });
     fill();
     $('#sim-send').addEventListener('click', async () => {
       const ch = $('#sim-channel').value;
