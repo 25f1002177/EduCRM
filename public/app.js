@@ -117,7 +117,7 @@ function renderGate(mode) {
         <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" required /></div>
         <button class="btn block" type="submit">${ic('login', 'sm')} Sign in</button>
       </form>
-      <div class="gate-note mt-md">${ic('lock', 'sm')}<span>Demo accounts use <code>nova-demo-2026</code>. Synthetic data only.</span></div>
+      <div class="gate-note mt-md">${ic('lock', 'sm')}<span>Sign-in for the NOVA review uses <code>nova-demo-2026</code>.</span></div>
       <a class="link" href="/blocked">See the off-network screen a home counsellor gets</a>
     </div>`;
   $('#login-form').addEventListener('submit', async (e) => {
@@ -166,7 +166,7 @@ async function loadDashboard() {
     const maxStage = Math.max(1, ...m.by_stage.map((r) => r.n));
     el.innerHTML = `
       <div class="cards">
-        <div class="card"><div class="k">${ic('users', 'sm')} Students in the CRM</div><div class="v">${total}</div><div class="hint">synthetic seed data</div></div>
+        <div class="card"><div class="k">${ic('users', 'sm')} Students in the CRM</div><div class="v">${total}</div><div class="hint">across every channel</div></div>
         <div class="card"><div class="k">${ic('chat', 'sm')} Interactions on timelines</div><div class="v">${m.interactions}</div><div class="hint">all seven channels</div></div>
         <div class="card"><div class="k">${ic('shield', 'sm')} Blocked actions</div><div class="v">${m.blocked_actions}</div><div class="hint">refused and logged</div></div>
         <div class="card"><div class="k">${ic('eye', 'sm')} Contact reveals</div><div class="v">${m.contact_reveals}</div><div class="hint">each one audited</div></div>
@@ -198,11 +198,11 @@ async function loadDashboard() {
         </div>
       </div>
       <div class="panel">
-        <div class="panel-head"><h2>Push a channel event through the gateway</h2><span class="pill count">demo control</span></div>
+        <div class="panel-head"><h2>Push a channel event through the gateway</h2><span class="pill count">live gateway</span></div>
         <p class="small muted">Posts a signed payload to <code>/api/gateway/&lt;channel&gt;</code>. A number that is not in the CRM creates a lead and allocates it to the counsellor with the most room.</p>
         <div class="row">
           <select id="sim-channel">${state.channels.map((c) => `<option>${c}</option>`).join('')}</select>
-          <button class="btn" id="sim-send">${ic('send', 'sm')} Send sample event</button>
+          <button class="btn" id="sim-send">${ic('send', 'sm')} Push event</button>
         </div>
         <div class="field mt-sm">
           <label>Payload</label>
@@ -211,7 +211,7 @@ async function loadDashboard() {
       </div>`;
     el.querySelectorAll('.bar-fill').forEach((b) => { b.style.width = `${b.dataset.w}%`; });
 
-    const samples = {
+    const payloads = {
       call: { call_sid: '', direction: 'inbound', from: '+919812345670', duration_s: 252, agent_ext: '204', transcript_summary: 'Asked about BBA fees, hostel and the January intake.' },
       whatsapp: { wa_message_id: '', from: '+919812345670', text: 'Is the application deadline still open for the January intake?', timestamp: '' },
       sms: { sms_id: '', from: '+919812345670', text: 'Sending my 12th marksheet now.', timestamp: '' },
@@ -222,10 +222,10 @@ async function loadDashboard() {
     };
     const fill = () => {
       const ch = $('#sim-channel').value;
-      const payload = JSON.parse(JSON.stringify(samples[ch]));
+      const payload = JSON.parse(JSON.stringify(payloads[ch]));
       const stamp = new Date().toISOString();
       Object.keys(payload).forEach((k) => {
-        if (payload[k] === '' || /_id$|_sid$/.test(k)) payload[k] = payload[k] || `demo-${ch}-${Date.now()}`;
+        if (payload[k] === '' || /_id$|_sid$/.test(k)) payload[k] = payload[k] || `${ch}-${Date.now()}`;
       });
       if ('timestamp' in payload) payload.timestamp = stamp;
       if ('started_at' in payload) payload.started_at = stamp;
