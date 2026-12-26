@@ -14,7 +14,33 @@ and the gateway sits in front of the channels. Everything else in the product is
   team-lead / manager views enforced on the server.
 - 35 automated checks (`npm test`) on a scratch database, including each of the two hard requirements.
 
-Screens: `docs/screenshots/` (dashboard, pipeline, student timeline, audit log, off-network block).
+## Live demo
+
+**https://educrm-xi01.onrender.com** (Render free plan, so the first visit after a quiet spell can take
+about 50 seconds to wake).
+
+- Sign in with `manager@nova.example` / `nova-demo-2026` (also `arjun.sethi@nova.example` for a team
+  lead, `rahul.verma@nova.example` and `divya.nair@nova.example` for counsellors).
+- The public URL runs with `DEMO_OPEN_NETWORK=1` so a reviewer outside the office can still get in.
+  The gate is not removed: it is the same code path, with the network check switched to demo mode, and
+  the off-network screen is served at **/blocked**. Unset `DEMO_OPEN_NETWORK`, or set it to `0`, and
+  only the listed office CIDRs get through.
+- The database is SQLite on the host's ephemeral disk, re-seeded on every boot, so the demo always
+  comes up populated and nothing a reviewer does persists.
+
+## Screens
+
+| | |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Counselling pipeline](docs/screenshots/pipeline.png) |
+| Dashboard: channel mix, pipeline health, the gateway demo control | Counselling pipeline, seven stages, owner on every card |
+| ![Student timeline](docs/screenshots/student-timeline.png) | ![Audit log](docs/screenshots/audit-log.png) |
+| One student timeline across all seven channels, contacts masked | Audit log: who opened what, from which device, and what was refused |
+
+![Device gate](docs/screenshots/device-gate.png)
+![Off-network block](docs/screenshots/off-network-block.png)
+
+Phone widths: [dashboard](docs/screenshots/phone-dashboard.png).
 
 ## Quick start
 
