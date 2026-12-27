@@ -1,6 +1,6 @@
 # Three-minute walkthrough: timing sheet (narrated cut, recorded 27 Dec 2026)
 
-File: `educrm-walkthrough-v4-narrated.mp4`
+File: `educrm-walkthrough-v6-tight.mp4`
 Duration: 3:00.000 (180.0 s) · 1440x900 · 10 fps · narration track · screen capture of the live app at https://educrm-xi01.onrender.com
 The picture is the same cut as the silent `educrm-walkthrough-v3.mp4`: frames pulled at the same timestamps are identical, so every time below applies to both files.
 
