@@ -34,8 +34,7 @@ about 50 seconds to wake).
 
 The walkthrough is narrated over the recorded app. It walks the gate, the student timeline, masking
 and audit, the export refusal, device revoke, the channel gateway with lead allocation, the three role
-views and the cost sheet. A silent cut of the same three minutes is in the same Drive folder, and the
-frame-by-frame timing sheet is `docs/video-timing-sheet.md`.
+views and the cost sheet. The frame-by-frame timing sheet is `docs/video-timing-sheet.md`.
 
 ## Screens
 
