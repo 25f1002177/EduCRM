@@ -10,6 +10,9 @@ function pick(arr) { return arr[Math.floor(rnd() * arr.length)]; }
 function int(min, max) { return min + Math.floor(rnd() * (max - min + 1)); }
 
 const PASSWORD = 'admissions-nova-2026';
+// The seed every reset starts from. Exposed so the running app can say which
+// data set it is serving.
+const SEED_PIN = 20261228;
 
 const FIRST = ['Aarav','Isha','Rohan','Meera','Kabir','Ananya','Vikram','Sanya','Dev','Nisha','Arjun','Tara','Nikhil','Riya','Aditya','Kavya','Manav','Pooja','Siddharth','Neha','Yash','Shreya','Omkar','Lakshmi','Farhan','Zoya','Karthik','Anjali','Varun','Bhavna','Rohit','Sneha','Aman','Divya','Harish','Preeti','Naveen','Ira','Sahil','Trisha','Mohit','Aparna','Rahul','Nandini','Vivek','Sakshi','Ajay','Ritika','Suresh','Maya','Tanmay','Gauri','Akhil','Pallavi','Sanjay','Kritika','Deepak','Aishwarya','Girish','Rhea'];
 const LAST = ['Sharma','Iyer','Patel','Nair','Reddy','Ghosh','Mehta','Kulkarni','Singh','Bose','Menon','Chawla','Rao','Joshi','Dutta','Pillai','Verma','Shetty','Khan','Banerjee','Kapoor','Mishra','Desai','Sethi','Bhatt','Chopra'];
@@ -36,7 +39,7 @@ function isoDaysAgo(days, hour) {
 function seedDatabase(opts = {}) {
   // Every reset starts from the same random state, so the office data a
   // reviewer sees is identical every time and a number said out loud stays true.
-  seed = 20261228;
+  seed = SEED_PIN;
   migrate();
   const reset = opts.reset || process.argv.includes('--reset');
   // keepPeople: re-seed the office data but leave the people, devices and
@@ -197,7 +200,7 @@ function seedDatabase(opts = {}) {
   return true;
 }
 
-module.exports = { seedDatabase, PASSWORD };
+module.exports = { seedDatabase, PASSWORD, SEED_PIN };
 
 if (require.main === module) {
   seedDatabase();

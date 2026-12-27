@@ -10,13 +10,14 @@ const { ingest, CHANNELS } = require('./gateway');
 const { allocateStudent } = require('./allocate');
 const { buildBrief } = require('./brief');
 const { readBrand } = require('./brand');
-const { seedDatabase } = require('./seed');
+const { seedDatabase, SEED_PIN } = require('./seed');
 const { eligibility } = require('./programmes');
 
 const MAX_EXPORT_ROWS = Number(process.env.MAX_EXPORT_ROWS || 20);
 const SESSION_HOURS = 12;
 
 const router = express.Router();
+const STARTED_AT = new Date().toISOString();
 
 function setSessionCookie(res, sid) {
   res.append('Set-Cookie', `educrm_session=${sid}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_HOURS * 3600}`);
@@ -137,6 +138,20 @@ router.get('/me', requireOffice, requireDevice, requireSession, (req, res) => {
     user: req.user,
     device: { id: req.device.id, label: req.device.label },
     office_network: true,
+  });
+});
+
+// ---------------------------------------------------------------- version
+// What the live service is actually running. Render sets RENDER_GIT_COMMIT on
+// every deploy, so this answers the question without opening a dashboard.
+router.get('/version', (req, res) => {
+  res.json({
+    commit: process.env.RENDER_GIT_COMMIT || null,
+    branch: process.env.RENDER_GIT_BRANCH || null,
+    service: process.env.RENDER_SERVICE_NAME || null,
+    seed_pin: SEED_PIN,
+    node: process.version,
+    started_at: STARTED_AT,
   });
 });
 
