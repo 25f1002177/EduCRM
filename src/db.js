@@ -174,6 +174,8 @@ function migrate() {
   db.exec(SCHEMA);
   // Columns added after the first release, so a database created earlier keeps working.
   const cols = db.prepare('PRAGMA table_info(students)').all().map((c) => c.name);
+  const sessionCols = db.prepare('PRAGMA table_info(sessions)').all().map((c) => c.name);
+  if (!sessionCols.includes('device_id')) db.exec('ALTER TABLE sessions ADD COLUMN device_id INTEGER');
   const added = [['marks_12th', 'INTEGER'], ['marks_ug', 'INTEGER'], ['work_exp_months', 'INTEGER']];
   for (const [name, type] of added) {
     if (!cols.includes(name)) db.exec(`ALTER TABLE students ADD COLUMN ${name} ${type}`);

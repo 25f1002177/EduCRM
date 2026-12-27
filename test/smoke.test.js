@@ -256,6 +256,33 @@ async function main() {
   check('a number or address in the event text is masked in the brief',
     !/9812345670/.test(JSON.stringify(red)) && !/a@b\.com/.test(JSON.stringify(red)));
 
+  console.log('\nRevocation closes the device and its sessions');
+  const devA = client(PORT);
+  const devB = client(PORT);
+  await devA.req('/api/devices/enroll', { method: 'POST', body: { code: 'NOVA-OFFICE-2026', label: 'Desk A' } });
+  await devA.req('/api/auth/login', { method: 'POST', body: { email: 'manager@nova.example', password: 'admissions-nova-2026' } });
+  await devB.req('/api/devices/enroll', { method: 'POST', body: { code: 'NOVA-OFFICE-2026', label: 'Desk B' } });
+  await devB.req('/api/auth/login', { method: 'POST', body: { email: 'manager@nova.example', password: 'admissions-nova-2026' } });
+  const meA = await devA.req('/api/me');
+  const aId = meA.json.device.id;
+  check('device A is signed in and registered', meA.status === 200, JSON.stringify(meA.json.device));
+
+  const aSession = devA.cookie.split('; ').find((c) => c.startsWith('educrm_session='));
+  const bDevice = devB.cookie.split('; ').find((c) => c.startsWith('educrm_device='));
+  const movedSession = await fetch(`http://127.0.0.1:${PORT}/api/me`, { headers: { Cookie: `${aSession}; ${bDevice}` } });
+  check('a session does not work from another device', movedSession.status === 401, `status ${movedSession.status}`);
+
+  const rev = await devB.req(`/api/devices/${aId}/revoke`, { method: 'POST' });
+  check('revoking a device closes its sessions', rev.status === 200 && rev.json.sessions_closed >= 1, JSON.stringify(rev.json));
+  const meAfter = await devA.req('/api/me');
+  check('the revoked device is refused without signing out', meAfter.status === 403 && meAfter.json.error === 'unregistered_device', JSON.stringify(meAfter.json));
+  const studentsAfter = await devA.req('/api/students/1');
+  check('the revoked device cannot open a student record', studentsAfter.status === 403);
+  const meB = await devB.req('/api/me');
+  check('the other device is untouched by the revocation', meB.status === 200, JSON.stringify(meB.json.error));
+  const replay = await fetch(`http://127.0.0.1:${PORT}/api/me`, { headers: { Cookie: `${aSession}; ${bDevice}` } });
+  check('the revoked session is dead even on a registered device', replay.status === 401, `status ${replay.status}`);
+
   console.log('\nPhone entry point and office reset');
   const joinPage = await fetch(`http://127.0.0.1:${PORT}/join`);
   const joinHtml = await joinPage.text();

@@ -94,9 +94,13 @@ router.get('/devices', requireOffice, requireDevice, requireSession, requireRole
 });
 
 router.post('/devices/:id/revoke', requireOffice, requireDevice, requireSession, requireRole('manager'), (req, res) => {
-  db.prepare(`UPDATE devices SET status = 'revoked' WHERE id = ?`).run(Number(req.params.id));
-  logView(req, 'device_revoke', 'device', req.params.id);
-  res.json({ revoked: true });
+  const id = Number(req.params.id);
+  db.prepare(`UPDATE devices SET status = 'revoked' WHERE id = ?`).run(id);
+  // A revoked machine loses its sessions too: the device is cut off and any
+  // session it created stops working anywhere else.
+  const killed = db.prepare('DELETE FROM sessions WHERE device_id = ?').run(id);
+  logView(req, 'device_revoke', 'device', req.params.id, { sessions_closed: killed.changes });
+  res.json({ revoked: true, sessions_closed: killed.changes });
 });
 
 // ---------------------------------------------------------------- auth
@@ -111,8 +115,8 @@ router.post('/auth/login', requireOffice, requireDevice, (req, res) => {
     return res.status(401).json({ error: 'bad_credentials', message: 'Email or password is not right.' });
   }
   const sid = token(24);
-  db.prepare(`INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, datetime('now', '+${SESSION_HOURS} hours'))`)
-    .run(sid, user.id);
+  db.prepare(`INSERT INTO sessions (id, user_id, device_id, expires_at) VALUES (?, ?, ?, datetime('now', '+${SESSION_HOURS} hours'))`)
+    .run(sid, user.id, req.device ? req.device.id : null);
   setSessionCookie(res, sid);
   audit({
     actor_id: user.id, actor_email: user.email, action: 'login', entity: 'session', outcome: 'allowed',

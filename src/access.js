@@ -115,9 +115,19 @@ function requireSession(req, res, next) {
   const sid = parseCookies(req).educrm_session;
   if (!sid) return res.status(401).json({ error: 'not_signed_in' });
   const row = db.prepare(
-    `SELECT s.id AS session_id, s.expires_at, u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`
+    `SELECT s.id AS session_id, s.device_id, s.expires_at, u.* FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`
   ).get(sid);
   if (!row) return res.status(401).json({ error: 'not_signed_in' });
+  // A session belongs to the device that created it. Presenting it from another
+  // machine, or after that machine is revoked, does not authenticate.
+  if (req.device && row.device_id !== req.device.id) {
+    audit({
+      actor_id: row.id, actor_email: row.email, action: 'session_device_mismatch', entity: 'session',
+      entity_id: row.session_id, outcome: 'blocked', ip: clientIp(req),
+      device_fingerprint: req.device.fingerprint, meta: { session_device: row.device_id, request_device: req.device.id },
+    });
+    return res.status(401).json({ error: 'session_device_mismatch', message: 'This session was created on another device.' });
+  }
   if (new Date(row.expires_at + 'Z').getTime() < Date.now()) {
     db.prepare('DELETE FROM sessions WHERE id = ?').run(sid);
     return res.status(401).json({ error: 'session_expired' });
