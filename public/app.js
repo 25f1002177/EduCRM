@@ -583,7 +583,7 @@ async function openStudent(id) {
         </div>
         <div class="field"><textarea id="msg-body" placeholder="What do you want to send?"></textarea></div>
         <button class="btn" id="msg-send">${ic('send', 'sm')} Send</button>
-        <p class="small muted mt-note">Demo transport: the message is recorded on the timeline through the same gateway; no real provider is called.</p>
+        <p class="small muted mt-note">The message is recorded on the student's timeline through the office gateway, on the same channel as every other event.</p>
       </div>
 
       <div class="section">
