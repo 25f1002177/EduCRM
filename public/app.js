@@ -204,6 +204,48 @@ const TITLES = {
   devices: ['Devices', 'Registered office devices that may open student data.'],
 };
 const STAGES = ['new', 'contacted', 'counselled', 'application', 'offer', 'enrolled', 'lost'];
+const APP_STAGES = ['documents_pending', 'submitted', 'interview', 'offer', 'admitted', 'withdrawn'];
+
+function eligChip(p) {
+  if (p.eligibility.eligible) return '<span class="elig ok">Eligible</span>';
+  return `<span class="elig no">${esc(p.eligibility.missing.join(' · ') || 'Not eligible')}</span>`;
+}
+
+function programmeCard(p) {
+  const app = p.application;
+  return `<div class="prog" data-prog="${p.id}">
+    <div class="prog-top">
+      <div><strong>${esc(p.name)}</strong>
+        <div class="small muted">${esc(p.level)} · ${p.duration_months} months · intake ${esc(p.intakes)}</div></div>
+      ${eligChip(p)}
+    </div>
+    <div class="checks">${p.eligibility.checks.map((c) => `<span class="check ${c.ok ? 'ok' : 'no'}">${esc(c.label)}: needs ${esc(c.need)}, ${c.has == null ? 'not on file' : `has ${esc(c.has)}`}</span>`).join('')}</div>
+    ${app ? `<div class="app-track">
+        <select class="app-status" data-app="${app.id}">${APP_STAGES.map((st) => `<option value="${st}"${st === app.status ? ' selected' : ''}>${st.replace(/_/g, ' ')}</option>`).join('')}</select>
+        <input class="app-next" data-app="${app.id}" value="${esc(app.next_step || '')}" placeholder="Next step" />
+        <input class="app-due" type="date" data-app="${app.id}" value="${esc(app.next_step_due || '')}" />
+        <span class="small muted">moved ${esc(String(app.updated_at || '').slice(0, 10))}</span>
+      </div>` : `<button class="ghost" data-start="${p.id}">${ic('send', 'sm')} Start an application</button>`}
+    <button class="link" data-unshortlist="${p.id}">Remove from shortlist</button>
+  </div>`;
+}
+
+function programmesSection(pg) {
+  if (!pg) return '';
+  const rest = pg.programmes.filter((p) => !p.shortlisted);
+  return `<div class="section programmes" id="programmes">
+    <div class="panel-head"><h3>Programmes</h3><span class="pill count">${pg.shortlist.length} shortlisted</span></div>
+    ${pg.shortlist.length ? pg.shortlist.map(programmeCard).join('')
+      : '<p class="small muted">Nothing shortlisted yet. Add a programme to start the application.</p>'}
+    <button class="ghost" id="add-programme">${ic('check', 'sm')} Add a programme</button>
+    <div id="programme-picker" class="hidden">
+      ${rest.length ? rest.map((p) => `<button class="pick" data-pick="${p.id}">
+        <span>${esc(p.name)}</span>
+        <span class="small muted">${p.eligibility.eligible ? 'eligible' : esc(p.eligibility.missing.join(' · '))}</span>
+      </button>`).join('') : '<p class="small muted">Every programme is shortlisted.</p>'}
+    </div>
+  </div>`;
+}
 const SKELETON = `<div class="cards sk-cards">
   <div class="card sk"><div class="sk-bar w40"></div><div class="sk-bar tall w55"></div><div class="sk-bar w35"></div></div>
   <div class="card sk"><div class="sk-bar w40"></div><div class="sk-bar tall w55"></div><div class="sk-bar w35"></div></div>
@@ -490,6 +532,7 @@ async function openStudent(id) {
           <div class="nba-act">${esc(b.next_best_action.action)}</div>
           <div class="nba-why">Why: ${esc(b.next_best_action.why)}</div>
           <button class="brief-trace" data-cite="${b.next_best_action.cites.join(',')}">Show the events behind this</button>
+          ${b.next_best_action.draft ? `<button class="btn secondary mt-sm" id="draft-reply">${ic('send', 'sm')} Draft the reply</button>` : ''}
         </div>
         <div class="brief-trail hidden" id="brief-trail"></div>
         <p class="note mt-sm">${esc(b.note)}</p>
@@ -517,6 +560,8 @@ async function openStudent(id) {
         <select id="stage-select">${STAGES.map((st) => `<option value="${st}"${st === s.stage ? ' selected' : ''}>${st}</option>`).join('')}</select>
         <p class="small muted mt-note">Owner: ${esc(s.owner_name || 'unassigned')}</p>
       </div>
+
+      ${programmesSection(data.programmes)}
 
       <div class="section">
         <h3>Timeline · ${data.interactions.length} events</h3>
@@ -587,6 +632,58 @@ async function openStudent(id) {
         toast('Contact revealed and logged.');
       } catch (err) { toast(err.message, true); }
     }));
+    const refreshDrawer = async () => {
+      await openStudent(s.id);
+      const el = document.querySelector('#programmes');
+      if (el) el.scrollIntoView({ block: 'start' });
+    };
+    const draftBtn = drawer.querySelector('#draft-reply');
+    if (draftBtn && b && b.next_best_action.draft) {
+      draftBtn.addEventListener('click', () => {
+        const sel = $('#msg-channel');
+        if (sel) sel.value = 'whatsapp';
+        const box = $('#msg-body');
+        if (box) {
+          box.value = b.next_best_action.draft;
+          box.focus();
+          box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+        toast('Draft ready on WhatsApp. Edit it, then send.');
+      });
+    }
+    const addProgramme = drawer.querySelector('#add-programme');
+    if (addProgramme) {
+      addProgramme.addEventListener('click', () => drawer.querySelector('#programme-picker').classList.toggle('hidden'));
+      drawer.querySelectorAll('[data-pick]').forEach((el) => el.addEventListener('click', async () => {
+        try {
+          await api(`/api/students/${s.id}/shortlist`, { method: 'POST', body: { programme_id: Number(el.dataset.pick) } });
+          toast('Added to the shortlist.');
+          await refreshDrawer();
+        } catch (err) { toast(err.message, true); }
+      }));
+      drawer.querySelectorAll('[data-unshortlist]').forEach((el) => el.addEventListener('click', async () => {
+        try {
+          await api(`/api/students/${s.id}/shortlist/${el.dataset.unshortlist}`, { method: 'DELETE' });
+          await refreshDrawer();
+        } catch (err) { toast(err.message, true); }
+      }));
+      drawer.querySelectorAll('[data-start]').forEach((el) => el.addEventListener('click', async () => {
+        try {
+          await api(`/api/students/${s.id}/applications`, { method: 'POST', body: { programme_id: Number(el.dataset.start) } });
+          toast('Application started.');
+          await refreshDrawer();
+        } catch (err) { toast(err.message, true); }
+      }));
+      const patchApp = async (el, body) => {
+        try {
+          await api(`/api/applications/${el.dataset.app}`, { method: 'PATCH', body });
+          await refreshDrawer();
+        } catch (err) { toast(err.message, true); }
+      };
+      drawer.querySelectorAll('.app-status').forEach((el) => el.addEventListener('change', () => patchApp(el, { status: el.value })));
+      drawer.querySelectorAll('.app-next').forEach((el) => el.addEventListener('change', () => patchApp(el, { next_step: el.value })));
+      drawer.querySelectorAll('.app-due').forEach((el) => el.addEventListener('change', () => patchApp(el, { next_step_due: el.value })));
+    }
     $('#stage-select').addEventListener('change', async (e) => {
       try {
         await api(`/api/students/${s.id}/stage`, { method: 'PATCH', body: { stage: e.target.value } });

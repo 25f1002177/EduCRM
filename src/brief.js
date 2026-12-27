@@ -177,24 +177,29 @@ function buildBrief({ student, interactions = [], now = Date.now() } = {}) {
 
   // Next best action: one move, with the reason in the counsellor's words.
   const replyChannel = (inboundAfterLastOutbound && inboundAfterLastOutbound.channel) || (last && last.channel) || 'whatsapp';
+  const firstName = String((student && student.full_name) || 'there').split(' ')[0];
+  const programmeName = (student && student.programme) || 'the programme you asked about';
   let nba;
   if (inboundAfterLastOutbound && unansweredTopic) {
     nba = {
       action: `Reply on ${replyChannel} today and answer the ${unansweredTopic.label} question in writing.`,
       why: `their ${inboundAfterLastOutbound.channel} of ${dayOf(inboundAfterLastOutbound.occurred_at)} raised ${unansweredTopic.label} and no outbound contact is logged after it.`,
       cites: [inboundAfterLastOutbound.id],
+      draft: `Hi ${firstName}, thank you for your ${inboundAfterLastOutbound.channel} about ${unansweredTopic.label}. I have the details in front of me. Would a short call today or tomorrow work, or shall I send everything here in writing?`,
     };
   } else if (inboundAfterLastOutbound) {
     nba = {
       action: `Reply on ${replyChannel} today and log what you send.`,
       why: `their ${inboundAfterLastOutbound.channel} of ${dayOf(inboundAfterLastOutbound.occurred_at)} is the last event on the timeline and nothing has gone out since.`,
       cites: [inboundAfterLastOutbound.id],
+      draft: `Hi ${firstName}, your ${inboundAfterLastOutbound.channel} came in on ${dayOf(inboundAfterLastOutbound.occurred_at)} and I did not want to leave it sitting. What is the best time for a quick call today or tomorrow?`,
     };
   } else if (stage === 'new' && !ev.some((i) => i.direction === 'outbound')) {
     nba = {
       action: 'Call the lead today and log the call.',
       why: `no outbound contact is logged since they came in on ${first ? dayOf(first.occurred_at) : 'record'}, so the lead has never been worked.`,
       cites: first ? [first.id] : [],
+      draft: `Hi ${firstName}, this is the admissions office at TAWG Edu about ${programmeName}. Is now a good time for two minutes, or shall I call you at a better time today?`,
     };
   } else if (stage === 'application') {
     const docEvent = ev.find((i) => topicOf(`${i.body || ''} ${i.summary || ''}`)?.key === 'documents') || null;
@@ -204,36 +209,42 @@ function buildBrief({ student, interactions = [], now = Date.now() } = {}) {
         ? `the file moved to Application and the last document event is their ${docEvent.channel} of ${dayOf(docEvent.occurred_at)}.`
         : `the file moved to Application and no document event is on the timeline yet.`,
       cites: unique([last.id, docEvent && docEvent.id]),
+      draft: `Hi ${firstName}, your application for ${programmeName} is in. The next step is your marksheet and ID proof; send them here and I will book your interview slot the same day.`,
     };
   } else if (stage === 'offer') {
     nba = {
       action: 'Call to confirm the decision on the offer, then set the stage from the outcome.',
       why: `the file is at Offer and the last logged contact was the ${last.channel} of ${dayOf(last.occurred_at)}.`,
       cites: [last.id],
+      draft: `Hi ${firstName}, your offer for ${programmeName} is with you. Do you have any questions on the fee or the dates before you decide? I am happy to go through it on a call today.`,
     };
   } else if (stage === 'enrolled') {
     nba = {
       action: 'Hand over to onboarding and log the handover on the timeline.',
       why: `the file is at Enrolled and the last contact was the ${last.channel} of ${dayOf(last.occurred_at)}.`,
       cites: [last.id],
+      draft: `Hi ${firstName}, welcome aboard. I am handing you to onboarding today and they will call you about the start dates. Anything you need from me before that?`,
     };
   } else if (sinceLast != null && sinceLast >= 7) {
     nba = {
       action: `Re-open with a ${replyChannel} check-in and ask one specific question.`,
       why: `nothing has been logged for ${sinceLast} days, so the last ${last.channel} of ${dayOf(last.occurred_at)} is all they have heard.`,
       cites: [last.id],
+      draft: `Hi ${firstName}, we last spoke about ${programmeName} a few weeks ago. Is the plan still on for the next intake, or has something changed? Happy to help either way.`,
     };
   } else if (last && last.direction === 'outbound') {
     nba = {
       action: `Follow up on the ${last.channel} you sent on ${dayOf(last.occurred_at)} if there is no answer by tomorrow.`,
       why: `the last outbound contact is unanswered on the timeline.`,
       cites: [last.id],
+      draft: `Hi ${firstName}, just checking you saw my ${last.channel} of ${dayOf(last.occurred_at)}. Is there anything you need from me to move ahead?`,
     };
   } else {
     nba = {
       action: 'Keep the next call booked and log the outcome on the timeline.',
       why: `the timeline is current and the file sits at ${stageLabel}.`,
       cites: last ? [last.id] : [],
+      draft: `Hi ${firstName}, checking in on your ${programmeName} application. Is there anything you need from me this week?`,
     };
   }
 
@@ -259,7 +270,7 @@ function buildBrief({ student, interactions = [], now = Date.now() } = {}) {
       days_since_last: sinceLast,
     },
     lines: lines.map((l) => ({ key: l.key, text: l.text, cites: unique(l.cites) })),
-    next_best_action: { action: nba.action, why: nba.why, cites: unique(nba.cites) },
+    next_best_action: { action: nba.action, why: nba.why, cites: unique(nba.cites), draft: nba.draft },
     trail,
   };
 }
