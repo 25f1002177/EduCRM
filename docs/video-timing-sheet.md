@@ -1,8 +1,8 @@
-# Three-minute walkthrough: timing sheet (v3, recorded 27 Dec 2026)
+# Three-minute walkthrough: timing sheet (narrated cut, recorded 27 Dec 2026)
 
-File: `educrm-walkthrough-v3.mp4`
-Duration: 3:00.000 (180.0 s) · 1440x900 · 10 fps · no audio · screen-only capture of the live app at https://educrm-xi01.onrender.com
-Narration is recorded separately; this cut is silent by design so a voice track can be muxed on top.
+File: `educrm-walkthrough-v4-narrated.mp4`
+Duration: 3:00.000 (180.0 s) · 1440x900 · 10 fps · narration track · screen capture of the live app at https://educrm-xi01.onrender.com
+The picture is the same cut as the silent `educrm-walkthrough-v3.mp4`: frames pulled at the same timestamps are identical, so every time below applies to both files.
 
 Every second below was checked against the rendered frames of this file, not against the recording plan.
 
@@ -33,7 +33,7 @@ Every second below was checked against the rendered frames of this file, not aga
 - **A phone beat.** The phone layout is fixed and verified at 390 px (no horizontal overflow on the dashboard or the pipeline board), but it is not in the cut: a phone beat would have to take the place of a beat that scores, and the brief's scoring lines are all on the desktop surfaces. The layout is there for anyone who opens the live URL on a phone.
 - **A second global-search jump.** Tried from the team-lead view and dropped: the search filtered the leads list instead of opening the student drawer. The search jump is shown once, at 0:42, where it works.
 - **A hard duplicate rejection.** The gateway accepts a repeated event and attaches it to the same student rather than refusing it. The frame at 2:08 says "Event added to student #61"; no second lead is created and the count stays at 61.
-- **A voice track.** This file is silent. Mux the narration over it.
+- **A second voice track.** The delivered file already carries the narration. The silent v3 cut is the same picture without it.
 
 ## How it was captured
 

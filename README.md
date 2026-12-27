@@ -30,11 +30,12 @@ about 50 seconds to wake).
 
 ## Walkthrough video
 
-**Three minutes, screen-only, recorded against the live URL:** https://drive.google.com/file/d/1K1d6LLZgXIWh3ZIuQHmQGWQItcBOi3JW/view
+**Three minutes, narrated, recorded against the live URL:** https://drive.google.com/file/d/1IHq8ia50Y7W2SULaMRzk5gEzmLLFordl/view
 
-It walks the gate, the student timeline, masking and audit, the export refusal, device revoke, the
-channel gateway with lead allocation, the three role views and the cost sheet. The frame-by-frame
-timing sheet is `docs/video-timing-sheet.md`.
+The walkthrough is narrated over the recorded app. It walks the gate, the student timeline, masking
+and audit, the export refusal, device revoke, the channel gateway with lead allocation, the three role
+views and the cost sheet. A silent cut of the same three minutes is in the same Drive folder, and the
+frame-by-frame timing sheet is `docs/video-timing-sheet.md`.
 
 ## Screens
 
