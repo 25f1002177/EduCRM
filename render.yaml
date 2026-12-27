@@ -19,3 +19,7 @@ services:
       # Public demo: reviewers open it from anywhere. Unset this in a real office deployment.
       - key: DEMO_OPEN_NETWORK
         value: "1"
+      # Branding: one value. Clear it (or set it to {}) and the app goes back to EduCRM.
+      - key: BRAND_JSON
+        value: |-
+          {"name":"TAWG Edu","product":"EduCRM","tagline":"TAWG Creatology","logo_url":"/brand/tawg-logo.svg","mark_url":"/brand/tawg-favicon.svg","favicon_url":"/brand/tawg-favicon.svg"}

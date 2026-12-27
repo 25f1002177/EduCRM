@@ -53,27 +53,46 @@ function toast(msg, bad) {
 // ------------------------------------------------------------------ boot
 // Branding: one config value on the server (BRAND_JSON, see src/brand.js).
 // These are the shipped defaults, so the app looks the same until it is set.
-let brand = { name: 'EduCRM', short: 'E', tagline: "NOVA '26 · TAWG", logo_url: '', favicon_url: '' };
+let brand = { name: 'EduCRM', product: 'EduCRM', tagline: "NOVA '26 · TAWG", logo_url: '', mark_url: '', favicon_url: '' };
 
 function applyBrand(b) {
   if (!b) return;
   brand = { ...brand, ...b };
-  document.title = `${brand.name} · admissions`;
-  document.querySelectorAll('.brand-mark, .gate-mark').forEach((el) => {
+  document.title = brand.name === brand.product ? `${brand.product} · admissions` : `${brand.product} · ${brand.name}`;
+  // Sidebar header: the brand's wordmark when one is configured, otherwise the letter tile.
+  const sidebarMark = document.querySelector('.sidebar .brand-mark');
+  if (sidebarMark) {
     if (brand.logo_url) {
-      el.textContent = '';
-      el.classList.add('brand-img');
-      el.style.backgroundImage = `url("${brand.logo_url}")`;
-    } else if (!el.classList.contains('brand-img')) {
-      el.textContent = brand.short;
+      if (sidebarMark.tagName !== 'IMG') {
+        const img = document.createElement('img');
+        img.className = 'brand-mark brand-logo';
+        img.alt = brand.name;
+        sidebarMark.replaceWith(img);
+      }
+      document.querySelector('.brand-logo').src = brand.logo_url;
+    } else if (sidebarMark.tagName !== 'IMG') {
+      sidebarMark.textContent = (brand.product || brand.name).slice(0, 1).toUpperCase();
     }
-  });
+  }
   const sideName = document.querySelector('.brand-name');
   if (sideName) sideName.textContent = brand.name;
   const tagline = document.querySelector('.brand-tagline');
   if (tagline) tagline.textContent = brand.tagline;
+  // Sign-in card: square mark, product heading, brand line underneath.
+  const gateMark = document.querySelector('.gate-mark');
+  if (gateMark && brand.mark_url && document.querySelector('.gate-title')) {
+    gateMark.textContent = '';
+    gateMark.classList.add('brand-img');
+    gateMark.style.backgroundImage = `url("${brand.mark_url}")`;
+  }
   const gateTitle = document.querySelector('.gate-title');
-  if (gateTitle) gateTitle.textContent = `Sign in to ${brand.name}`;
+  if (gateTitle) gateTitle.textContent = `Sign in to ${brand.product}`;
+  const gateBrand = document.querySelector('.gate-brand');
+  if (gateBrand) {
+    const line = brand.name === brand.product ? '' : `${brand.name} · ${brand.tagline}`;
+    gateBrand.textContent = line;
+    gateBrand.classList.toggle('hidden', !line);
+  }
   if (brand.favicon_url) {
     let link = document.querySelector('link[rel="icon"]');
     if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
@@ -121,6 +140,7 @@ function renderGate(mode) {
         <div class="gate-note">${ic('wifi-off', 'sm')}<span>The allowed ranges are set by <code>OFFICE_CIDRS</code> on the server. Every refusal is written to the audit log with the IP address.</span></div>
         <button class="btn block" onclick="location.reload()">${ic('refresh', 'sm')} Try again</button>
       </div>`;
+    applyBrand(brand);
     return;
   }
   if (mode === 'enroll') {
@@ -128,6 +148,7 @@ function renderGate(mode) {
       <div class="gate-card">
         <div class="gate-mark">${ic('monitor', 'lg')}</div>
         <h2>Register this device</h2>
+        <p class="gate-brand small muted hidden"></p>
         <p>Only registered office devices can open student data. This device is on the office network but is not registered yet.</p>
         <form id="enroll-form">
           <div class="field"><label>Device label</label><input name="label" placeholder="Reception desktop 2" required /></div>
@@ -144,12 +165,14 @@ function renderGate(mode) {
         boot();
       } catch (err) { toast(err.message, true); }
     });
+    applyBrand(brand);
     return;
   }
   gate.innerHTML = `
     <div class="gate-card">
       <div class="gate-mark">E</div>
-      <h2 class="gate-title">Sign in to ${brand.name}</h2>
+      <h2 class="gate-title">Sign in to ${brand.product}</h2>
+      <p class="gate-brand small muted${brand.name === brand.product ? ' hidden' : ''}">${brand.name === brand.product ? '' : `${brand.name} · ${brand.tagline}`}</p>
       <p>Admissions counselling. Every view of a student record is logged against your name and this device.</p>
       <form id="login-form">
         <div class="field"><label>Work email</label><input name="email" type="email" autocomplete="username" placeholder="you@institute.example" required /></div>
@@ -159,6 +182,7 @@ function renderGate(mode) {
       <div class="gate-note mt-md">${ic('lock', 'sm')}<span>Sign-in for the NOVA review uses <code>admissions-nova-2026</code>.</span></div>
       <a class="link" href="/blocked">See the off-network screen a home counsellor gets</a>
     </div>`;
+  applyBrand(brand);
   $('#login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -526,8 +550,9 @@ async function openStudent(id) {
           const el = drawer.querySelector(`.tl-item[data-ev="${eid}"]`);
           if (el) el.classList.add('cited');
         });
-        const firstEl = drawer.querySelector(`.tl-item[data-ev="${ids[0]}"]`);
-        if (firstEl) firstEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        // Keep the trail and the first cited row on screen together: the trail
+        // sits at the top of the drawer, the highlighted row lands below it.
+        trailBox.scrollIntoView({ block: 'start', behavior: 'smooth' });
       }));
     }
     drawer.querySelectorAll('[data-reveal]').forEach((b) => b.addEventListener('click', async () => {

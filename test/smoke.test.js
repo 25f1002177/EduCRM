@@ -72,7 +72,7 @@ async function main() {
   if (fs.existsSync(DB)) fs.rmSync(DB);
   ['-wal', '-shm'].forEach((s) => { if (fs.existsSync(DB + s)) fs.rmSync(DB + s); });
 
-  const server = boot(PORT, { DB_PATH: DB });
+  const server = boot(PORT, { DB_PATH: DB, BRAND_JSON: '' });
   const health = await waitFor(PORT);
   const offNet = boot(OFFICE_PORT, { DB_PATH: DB, OFFICE_CIDRS: '10.9.9.0/24' });
   await waitFor(OFFICE_PORT);
@@ -190,7 +190,15 @@ async function main() {
   console.log('\nCounsellor brief (local, traceable)');
   const cfg = await c.req('/api/config');
   check('the brand config is served from one value, no session needed',
-    cfg.status === 200 && cfg.json.brand && cfg.json.brand.name === 'EduCRM', JSON.stringify(cfg.json));
+    cfg.status === 200 && cfg.json.brand && cfg.json.brand.name === 'EduCRM' &&
+    cfg.json.brand.product === 'EduCRM' && cfg.json.brand.logo_url === '', JSON.stringify(cfg.json));
+  const { readBrand } = require('../src/brand');
+  const branded = readBrand({ BRAND_JSON: '{"name":"TAWG Edu","tagline":"TAWG Creatology","logo_url":"/brand/tawg-logo.svg"}' });
+  check('one value brands the app and leaves the product name alone',
+    branded.name === 'TAWG Edu' && branded.product === 'EduCRM' && branded.logo_url === '/brand/tawg-logo.svg' &&
+    branded.favicon_url === '', JSON.stringify(branded));
+  check('clearing the value goes back to EduCRM',
+    readBrand({ BRAND_JSON: '' }).name === 'EduCRM' && readBrand({ BRAND_JSON: 'not json' }).name === 'EduCRM');
 
   const briefList = await c.req('/api/students?limit=5');
   let briefDetail = null;
