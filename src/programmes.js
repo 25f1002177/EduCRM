@@ -44,24 +44,35 @@ function pct(v) { return v == null ? null : Number(v); }
 
 function eligibility(student, programme) {
   const checks = [];
-  const add = (key, label, need, has, ok, note) => checks.push({ key, label, need, has, ok, note: note || null });
+  const add = (check) => checks.push({ note: null, ...check });
 
   if (programme.min_12th_pct != null) {
     const has = pct(student.marks_12th);
-    add('marks_12th', 'Class 12 marks', `${programme.min_12th_pct}%`, has == null ? null : `${has}%`,
-      has != null && has >= programme.min_12th_pct, has == null ? 'not on the student record yet' : null);
+    add({
+      key: 'marks_12th', label: 'Class 12 marks', need: `${programme.min_12th_pct}%`,
+      has: has == null ? null : `${has}%`, ok: has != null && has >= programme.min_12th_pct,
+      short: has == null ? 'Class 12 not on file' : `Class 12 ${has}% (needs ${programme.min_12th_pct}%)`,
+      note: has == null ? 'not on the student record yet' : null,
+    });
   }
   if (programme.min_ug_pct != null) {
     const has = pct(student.marks_ug);
-    add('marks_ug', 'Undergraduate marks', `${programme.min_ug_pct}%`, has == null ? null : `${has}%`,
-      has != null && has >= programme.min_ug_pct, has == null ? 'not on the student record yet' : null);
+    add({
+      key: 'marks_ug', label: 'Undergraduate marks', need: `${programme.min_ug_pct}%`,
+      has: has == null ? null : `${has}%`, ok: has != null && has >= programme.min_ug_pct,
+      short: has == null ? 'UG marks not on file' : `UG ${has}% (needs ${programme.min_ug_pct}%)`,
+      note: has == null ? 'not on the student record yet' : null,
+    });
   }
   if (programme.min_work_exp_months != null) {
     const has = student.work_exp_months == null ? 0 : Number(student.work_exp_months);
-    add('work_exp', 'Work experience', `${Math.round(programme.min_work_exp_months / 12 * 10) / 10} years`,
-      has >= 12 ? `${Math.round(has / 12 * 10) / 10} years` : `${has} months`, has >= programme.min_work_exp_months);
+    add({
+      key: 'work_exp', label: 'Work experience', need: `${programme.min_work_exp_months} months`,
+      has: `${has} months`, ok: has >= programme.min_work_exp_months,
+      short: `Work exp ${has} of ${programme.min_work_exp_months} months`,
+    });
   }
-  const missing = checks.filter((c) => !c.ok).map((c) => (c.has == null ? c.label + ' not on file' : c.label));
+  const missing = checks.filter((c) => !c.ok).map((c) => c.short);
   return {
     eligible: checks.every((c) => c.ok),
     checks,

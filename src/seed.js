@@ -2,7 +2,7 @@
 // Synthetic data only. No real student, counsellor or institute records are used.
 const { db, migrate } = require('./db');
 const { hashPassword } = require('./util');
-const { CATALOGUE, seedProgrammes } = require('./programmes');
+const { CATALOGUE, seedProgrammes, eligibility } = require('./programmes');
 
 let seed = 20261228;
 function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
@@ -127,8 +127,9 @@ function seedDatabase(opts = {}) {
     const source = pick(CHANNELS);
     const interest = pick(PROGRAMMES);
     const marks12 = int(48, 94);
-    const marksUg = rnd() < 0.55 ? int(45, 86) : null;
-    const workExp = rnd() < 0.3 ? int(6, 72) : 0;
+    const postgraduate = /^(MBA|MA |PG )/.test(interest);
+    const marksUg = postgraduate ? int(45, 86) : (rnd() < 0.5 ? int(45, 86) : null);
+    const workExp = interest === 'MBA Business Analytics' ? int(6, 60) : (rnd() < 0.2 ? int(6, 48) : 0);
     const info = insertStudent.run(
       name, phone, email, pick(CITIES), interest, stage, owner, teamId, source, created,
       isoDaysAgo(int(0, 2), int(10, 19)), marks12, marksUg, workExp,
@@ -147,7 +148,9 @@ function seedDatabase(opts = {}) {
     }
     // Shortlist and application tracker, in step with the stage the student is at.
     const primary = programmeByCode[codeByName[interest]] || programmeRows[0];
-    const second = programmeRows.filter((p) => p.id !== primary.id)[int(0, programmeRows.length - 2)];
+    const marks = { marks_12th: marks12, marks_ug: marksUg, work_exp_months: workExp };
+    const openToThem = programmeRows.filter((p) => p.id !== primary.id && eligibility(marks, p).eligible);
+    const second = openToThem.length ? openToThem[int(0, openToThem.length - 1)] : programmeRows.filter((p) => p.id !== primary.id)[0];
     const shortlisted = stage === 'application' || stage === 'offer' || stage === 'enrolled' ? [primary, second]
       : stage === 'counselled' ? [primary]
       : rnd() < 0.25 ? [primary] : [];
