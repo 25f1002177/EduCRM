@@ -34,6 +34,9 @@ function isoDaysAgo(days, hour) {
 }
 
 function seedDatabase(opts = {}) {
+  // Every reset starts from the same random state, so the office data a
+  // reviewer sees is identical every time and a number said out loud stays true.
+  seed = 20261228;
   migrate();
   const reset = opts.reset || process.argv.includes('--reset');
   // keepPeople: re-seed the office data but leave the people, devices and
