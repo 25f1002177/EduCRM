@@ -90,7 +90,7 @@ function seedDatabase(opts = {}) {
   ];
 
   seedProgrammes(db);
-  const programmeRows = db.prepare('SELECT id, code, name FROM programmes').all();
+  const programmeRows = db.prepare('SELECT * FROM programmes').all();
   const programmeByCode = Object.fromEntries(programmeRows.map((p) => [p.code, p]));
   const codeByName = Object.fromEntries(programmeRows.map((p) => [p.name, p.code]));
 
