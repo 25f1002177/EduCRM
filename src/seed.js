@@ -46,6 +46,9 @@ function seedDatabase(opts = {}) {
       : ['applications', 'shortlists', 'interactions', 'channel_events', 'notes', 'allocation_log', 'audit_log', 'sessions', 'students', 'devices', 'users', 'teams'];
     for (const t of tables) db.prepare(`DELETE FROM ${t}`).run();
     if (keepPeople) {
+      // Revoked machines are history, not office state: the audit log keeps the
+      // revocation, so a reset clears the rows and leaves only devices in use.
+      db.prepare("DELETE FROM devices WHERE status = 'revoked'").run();
       db.prepare(`DELETE FROM sqlite_sequence WHERE name IN ('students','interactions','notes','channel_events','allocation_log','shortlists','applications')`).run();
     } else {
       db.prepare(`DELETE FROM sqlite_sequence`).run();
