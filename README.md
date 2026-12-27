@@ -12,13 +12,16 @@ and the gateway sits in front of the channels. Everything else in the product is
   bulk export refused, every view written to an audit log.
 - Lead capture with automatic allocation, a seven-stage counselling pipeline, and counsellor /
   team-lead / manager views enforced on the server.
-- 35 automated checks (`npm test`) on a scratch database, including each of the two hard requirements.
+- 74 automated checks (`npm test`) on a scratch database, including each of the two hard requirements.
 
 ## Live demo
 
 **https://educrm-xi01.onrender.com** (Render free plan, so the first visit after a quiet spell can take
 about 50 seconds to wake).
 
+- The first visit asks you to register the device: any label, and the office code `NOVA-OFFICE-2026`.
+  The quickest way in is **https://educrm-xi01.onrender.com/join**, which registers the device and then
+  offers one tap per role; the QR on that page opens it on a phone.
 - Sign in with `manager@nova.example` / `admissions-nova-2026` (also `arjun.sethi@nova.example` for a team
   lead, `rahul.verma@nova.example` and `divya.nair@nova.example` for counsellors).
 - The public URL runs with `DEMO_OPEN_NETWORK=1` so a reviewer outside the office can still get in.
@@ -71,7 +74,7 @@ The console prints the office network ranges and the device registration code
 | Counsellor (North) | rahul.verma@nova.example | admissions-nova-2026 |
 | Counsellor (South) | divya.nair@nova.example | admissions-nova-2026 |
 
-All data is synthetic: 60 invented students, 337 interactions, 6 counsellors, 2 team leads, 1 manager.
+All data is synthetic: 60 invented students, 354 interactions, 6 counsellors, 2 team leads, 1 manager.
 
 ```bash
 npm test           # 35 end-to-end checks against a scratch database
