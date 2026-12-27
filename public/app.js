@@ -138,9 +138,10 @@ function renderGate(mode) {
         <p>This request did not come from the office network, so EduCRM will not show any student
            record. Connect to the office network or the office VPN and reload.</p>
         <div class="gate-note">${ic('wifi-off', 'sm')}<span>The allowed ranges are set by <code>OFFICE_CIDRS</code> on the server. Every refusal is written to the audit log with the IP address.</span></div>
-        <button class="btn block" onclick="location.reload()">${ic('refresh', 'sm')} Try again</button>
+        <button class="btn block" id="gate-retry">${ic('refresh', 'sm')} Try again</button>
       </div>`;
     applyBrand(brand);
+    $('#gate-retry').addEventListener('click', () => location.reload());
     return;
   }
   if (mode === 'enroll') {
@@ -180,6 +181,7 @@ function renderGate(mode) {
         <button class="btn block" type="submit">${ic('login', 'sm')} Sign in</button>
       </form>
       <div class="gate-note mt-md">${ic('lock', 'sm')}<span>Sign-in for the NOVA review uses <code>admissions-nova-2026</code>.</span></div>
+      <a class="link" href="/join">Sign in on your phone</a>
       <a class="link" href="/blocked">See the off-network screen a home counsellor gets</a>
     </div>`;
   applyBrand(brand);
@@ -282,6 +284,27 @@ async function loadDashboard() {
         </div>
       </div>`;
     el.querySelectorAll('.bar-fill').forEach((b) => { b.style.width = `${b.dataset.w}%`; });
+    if (state.user && state.user.role === 'manager') {
+      const controls = document.createElement('div');
+      controls.className = 'panel';
+      controls.innerHTML = `
+        <div class="panel-head"><h2>Office controls</h2><span class="pill count">manager</span></div>
+        <p class="small muted">Puts the office data back to the state it starts in: 60 students with their timelines and the lead queue. People, devices and the audit log are left alone.</p>
+        <button class="btn ghost" id="reset-data">${ic('refresh', 'sm')} Reset the office data</button>`;
+      el.appendChild(controls);
+      controls.querySelector('#reset-data').addEventListener('click', async () => {
+        const btn = controls.querySelector('#reset-data');
+        btn.disabled = true;
+        try {
+          const r = await api('/api/reset', { method: 'POST' });
+          toast(`Office data reset: ${r.after.students} students, ${r.after.interactions} interactions.`);
+          await loadDashboard();
+        } catch (err) {
+          btn.disabled = false;
+          toast(err.message, true);
+        }
+      });
+    }
 
     const payloads = {
       call: { call_sid: '', direction: 'inbound', from: '+919812345670', duration_s: 252, agent_ext: '204', transcript_summary: 'Asked about BBA fees, hostel and the January intake.' },

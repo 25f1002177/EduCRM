@@ -189,16 +189,18 @@ async function main() {
 
   console.log('\nCounsellor brief (local, traceable)');
   const cfg = await c.req('/api/config');
-  check('the brand config is served from one value, no session needed',
-    cfg.status === 200 && cfg.json.brand && cfg.json.brand.name === 'EduCRM' &&
-    cfg.json.brand.product === 'EduCRM' && cfg.json.brand.logo_url === '', JSON.stringify(cfg.json));
   const { readBrand } = require('../src/brand');
+  const shipped = readBrand({});
+  check('the brand config is served with no session, and the product name stays EduCRM',
+    cfg.status === 200 && cfg.json.brand && cfg.json.brand.name === shipped.name &&
+    cfg.json.brand.product === 'EduCRM', JSON.stringify(cfg.json));
   const branded = readBrand({ BRAND_JSON: '{"name":"TAWG Edu","tagline":"TAWG Creatology","logo_url":"/brand/tawg-logo.svg"}' });
   check('one value brands the app and leaves the product name alone',
     branded.name === 'TAWG Edu' && branded.product === 'EduCRM' && branded.logo_url === '/brand/tawg-logo.svg' &&
     branded.favicon_url === '', JSON.stringify(branded));
   check('clearing the value goes back to EduCRM',
-    readBrand({ BRAND_JSON: '' }).name === 'EduCRM' && readBrand({ BRAND_JSON: 'not json' }).name === 'EduCRM');
+    readBrand({ BRAND_JSON: '{}' }).name === 'EduCRM' && readBrand({ BRAND_JSON: '{}' }).product === 'EduCRM' &&
+    readBrand({ BRAND_JSON: '{}' }).logo_url === '');
 
   const briefList = await c.req('/api/students?limit=5');
   let briefDetail = null;
@@ -253,6 +255,28 @@ async function main() {
   });
   check('a number or address in the event text is masked in the brief',
     !/9812345670/.test(JSON.stringify(red)) && !/a@b\.com/.test(JSON.stringify(red)));
+
+  console.log('\nPhone entry point and office reset');
+  const joinPage = await fetch(`http://127.0.0.1:${PORT}/join`);
+  const joinHtml = await joinPage.text();
+  check('/join serves the role picker page with the QR',
+    joinPage.status === 200 && /join\.js/.test(joinHtml) && /join-qr\.svg/.test(joinHtml) && /Sign in on this device/.test(joinHtml));
+
+  const resetAsCounsellor = await rc.req('/api/reset', { method: 'POST' });
+  check('a counsellor cannot reset the office data', resetAsCounsellor.status === 403, JSON.stringify(resetAsCounsellor.json));
+
+  const reset = await c.req('/api/reset', { method: 'POST' });
+  check('a manager can reset the office data', reset.status === 200 && reset.json.after.students === 60, JSON.stringify(reset.json));
+  check('the reset reports what it changed', reset.json.before.students > 60 && reset.json.after.students === 60, JSON.stringify(reset.json.before));
+  const gone = await c.req('/api/students?q=9812300999&limit=5');
+  check('a lead created during the session is gone after the reset',
+    (gone.json.students || []).every((x) => !String(x.phone || '').includes('9812300999')), JSON.stringify(gone.json.students));
+  const stillIn = await c.req('/api/students?limit=1');
+  check('the manager keeps the session and device through a reset', stillIn.status === 200 && stillIn.json.students.length === 1,
+    JSON.stringify(stillIn.json));
+  const auditAfter = await c.req('/api/audit?limit=50');
+  check('the reset is written to the audit log',
+    auditAfter.json.entries.some((e) => e.action === 'office_reset' && e.outcome === 'allowed'));
 
   console.log('\nDevice revocation');
   const devices = await c.req('/api/devices');

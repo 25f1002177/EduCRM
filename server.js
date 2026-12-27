@@ -34,6 +34,11 @@ app.get('/blocked', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'blocked.html'));
 });
 
+// The phone entry point: a QR, then a role picker, then the same gate as any device.
+app.get('/join', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'join.html'));
+});
+
 app.use('/api', router);
 app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }));
 

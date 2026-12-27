@@ -10,6 +10,7 @@ const { ingest, CHANNELS } = require('./gateway');
 const { allocateStudent } = require('./allocate');
 const { buildBrief } = require('./brief');
 const { readBrand } = require('./brand');
+const { seedDatabase } = require('./seed');
 
 const MAX_EXPORT_ROWS = Number(process.env.MAX_EXPORT_ROWS || 20);
 const SESSION_HOURS = 12;
@@ -295,6 +296,27 @@ router.post('/gateway/:channel/simulate', requireOffice, requireDevice, requireS
   const result = ingest(channel, req.body || {}, { signature_ok: true, user_id: req.user.id });
   logView(req, 'gateway_simulate', 'channel', channel, { student_id: result.student_id });
   res.status(result.status || 200).json(result);
+});
+
+// ---------------------------------------------------------------- office reset
+// Puts the office data back to the state the app starts in, so a reviewer can
+// run the demo twice. Manager only, on a registered device, on the office
+// network, and written to the audit log like every other action.
+router.post('/reset', requireOffice, requireDevice, requireSession, requireRole('manager'), (req, res) => {
+  const before = {
+    students: db.prepare('SELECT COUNT(*) AS n FROM students').get().n,
+    interactions: db.prepare('SELECT COUNT(*) AS n FROM interactions').get().n,
+  };
+  seedDatabase({ reset: true, keepPeople: true });
+  const after = {
+    students: db.prepare('SELECT COUNT(*) AS n FROM students').get().n,
+    interactions: db.prepare('SELECT COUNT(*) AS n FROM interactions').get().n,
+  };
+  audit({
+    actor_id: req.user.id, actor_email: req.user.email, action: 'office_reset', entity: 'database',
+    outcome: 'allowed', ip: clientIp(req), device_fingerprint: req.device.fingerprint, meta: { before, after },
+  });
+  res.json({ ok: true, before, after });
 });
 
 // ---------------------------------------------------------------- export control

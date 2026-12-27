@@ -35,11 +35,20 @@ function isoDaysAgo(days, hour) {
 function seedDatabase(opts = {}) {
   migrate();
   const reset = opts.reset || process.argv.includes('--reset');
+  // keepPeople: re-seed the office data but leave the people, devices and
+  // sessions alone, so a signed-in manager can reset the demo without being
+  // thrown back to the enrolment screen.
+  const keepPeople = Boolean(opts.keepPeople);
   if (reset) {
-    for (const t of ['interactions','channel_events','notes','allocation_log','audit_log','sessions','students','devices','users','teams']) {
-      db.prepare(`DELETE FROM ${t}`).run();
+    const tables = keepPeople
+      ? ['interactions', 'channel_events', 'notes', 'allocation_log', 'students']
+      : ['interactions', 'channel_events', 'notes', 'allocation_log', 'audit_log', 'sessions', 'students', 'devices', 'users', 'teams'];
+    for (const t of tables) db.prepare(`DELETE FROM ${t}`).run();
+    if (keepPeople) {
+      db.prepare(`DELETE FROM sqlite_sequence WHERE name IN ('students','interactions','notes','channel_events','allocation_log')`).run();
+    } else {
+      db.prepare(`DELETE FROM sqlite_sequence`).run();
     }
-    db.prepare(`DELETE FROM sqlite_sequence`).run();
   }
   if (db.prepare('SELECT COUNT(*) AS n FROM students').get().n > 0 && !reset) {
     console.log('Seed skipped: database already has students.');
@@ -47,12 +56,25 @@ function seedDatabase(opts = {}) {
   }
 
   const hash = hashPassword(PASSWORD);
-  const north = db.prepare(`INSERT INTO teams (name) VALUES ('North')`).run().lastInsertRowid;
-  const south = db.prepare(`INSERT INTO teams (name) VALUES ('South')`).run().lastInsertRowid;
+  const team = (name) => {
+    if (keepPeople) {
+      const row = db.prepare('SELECT id FROM teams WHERE name = ?').get(name);
+      if (row) return row.id;
+    }
+    return db.prepare(`INSERT INTO teams (name) VALUES (?)`).run(name).lastInsertRowid;
+  };
+  const north = team('North');
+  const south = team('South');
 
-  const addUser = (name, email, role, teamId, capacity) => db.prepare(
-    `INSERT INTO users (name, email, password_hash, role, team_id, capacity) VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(name, email, hash, role, teamId, capacity).lastInsertRowid;
+  const addUser = (name, email, role, teamId, capacity) => {
+    if (keepPeople) {
+      const row = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+      if (row) return row.id;
+    }
+    return db.prepare(
+      `INSERT INTO users (name, email, password_hash, role, team_id, capacity) VALUES (?, ?, ?, ?, ?, ?)`
+    ).run(name, email, hash, role, teamId, capacity).lastInsertRowid;
+  };
 
   addUser('Meera Raghavan', 'manager@nova.example', 'manager', null, 999);
   addUser('Arjun Sethi', 'arjun.sethi@nova.example', 'team_lead', north, 60);

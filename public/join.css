@@ -1,0 +1,19 @@
+.join-card { width: min(430px, 100%); }
+.join-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.join-brand img.mark { width: 34px; height: 34px; border-radius: 9px; }
+.join-brand img.word { height: 20px; width: auto; display: block; }
+.join-brand .sub { font-size: 12px; color: var(--muted, #6b7280); }
+.join-qr { display: flex; gap: 16px; align-items: center; padding: 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; margin: 16px 0 4px; }
+.join-qr img { width: 116px; height: 116px; display: block; background: #fff; }
+.join-qr .t { font-size: 13px; line-height: 1.5; }
+.join-qr code { font-size: 12px; word-break: break-all; }
+.role-list { display: grid; gap: 8px; margin-top: 12px; }
+.role-btn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 13px; border: 1px solid var(--line, #e5e7eb); background: #fff; border-radius: 10px; cursor: pointer; font: inherit; color: inherit; }
+.role-btn:hover { border-color: var(--accent, #16a34a); }
+.role-btn .av { width: 30px; height: 30px; border-radius: 50%; background: #eef2f7; display: grid; place-items: center; font-size: 12px; font-weight: 600; color: #334155; flex: none; }
+.role-btn .nm { font-weight: 600; font-size: 14px; }
+.role-btn .rl { font-size: 12px; color: var(--muted, #6b7280); }
+.role-btn:disabled { opacity: .6; cursor: default; }
+h2.jt { font-size: 19px; margin: 0 0 6px; }
+.join-note { font-size: 12px; color: var(--muted, #6b7280); margin-top: 14px; line-height: 1.55; }
+.join-form { margin-top: 14px; }
