@@ -6,7 +6,7 @@
 .join-qr { display: flex; gap: 16px; align-items: center; padding: 14px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; margin: 16px 0 4px; }
 .join-qr img { width: 116px; height: 116px; display: block; background: #fff; }
 .join-qr .t { font-size: 13px; line-height: 1.5; }
-.join-qr code { font-size: 12px; word-break: break-all; }
+.join-qr code { font-size: 11px; word-break: normal; overflow-wrap: break-word; }
 .role-list { display: grid; gap: 8px; margin-top: 12px; }
 .role-btn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 13px; border: 1px solid var(--line, #e5e7eb); background: #fff; border-radius: 10px; cursor: pointer; font: inherit; color: inherit; }
 .role-btn:hover { border-color: var(--accent, #16a34a); }
