@@ -11,6 +11,7 @@ const { allocateStudent } = require('./allocate');
 const { buildBrief } = require('./brief');
 const { readBrand } = require('./brand');
 const { seedDatabase } = require('./seed');
+const { eligibility } = require('./programmes');
 
 const MAX_EXPORT_ROWS = Number(process.env.MAX_EXPORT_ROWS || 20);
 const SESSION_HOURS = 12;
@@ -135,6 +136,134 @@ router.get('/me', requireOffice, requireDevice, requireSession, (req, res) => {
   });
 });
 
+// ---------------------------------------------------------------- programmes
+const APPLICATION_STAGES = ['documents_pending', 'submitted', 'interview', 'offer', 'admitted', 'withdrawn'];
+
+// Everything the drawer needs about programmes for one student: the catalogue
+// with eligibility computed from the record, the shortlist, and the tracker.
+function programmeState(student) {
+  const catalogue = db.prepare('SELECT * FROM programmes ORDER BY level, name').all();
+  const shortlisted = new Map(db.prepare('SELECT * FROM shortlists WHERE student_id = ?').all(student.id).map((r) => [r.programme_id, r]));
+  const apps = new Map(db.prepare('SELECT * FROM applications WHERE student_id = ?').all(student.id).map((r) => [r.programme_id, r]));
+  const rows = catalogue.map((p) => ({
+    ...p,
+    eligibility: eligibility(student, p),
+    shortlisted: shortlisted.has(p.id),
+    shortlisted_at: shortlisted.has(p.id) ? shortlisted.get(p.id).created_at : null,
+    application: apps.get(p.id) || null,
+  }));
+  return {
+    marks: { marks_12th: student.marks_12th, marks_ug: student.marks_ug, work_exp_months: student.work_exp_months },
+    programmes: rows,
+    shortlist: rows.filter((r) => r.shortlisted),
+    applications: rows.filter((r) => r.application).map((r) => ({ ...r.application, programme_name: r.name, programme_code: r.code })),
+  };
+}
+
+function loadStudentFor(req, res) {
+  const row = db.prepare('SELECT * FROM students WHERE id = ?').get(Number(req.params.id));
+  if (!row) { res.status(404).json({ error: 'not_found' }); return null; }
+  if (!canOpenStudent(req.user, row)) {
+    audit({
+      actor_id: req.user.id, actor_email: req.user.email, action: 'student_view', entity: 'student',
+      entity_id: row.id, outcome: 'blocked', ip: clientIp(req),
+      device_fingerprint: req.device.fingerprint, meta: { reason: 'out_of_scope' },
+    });
+    res.status(403).json({ error: 'out_of_scope' });
+    return null;
+  }
+  return row;
+}
+
+router.get('/programmes', requireOffice, requireDevice, requireSession, (req, res) => {
+  const rows = db.prepare('SELECT * FROM programmes ORDER BY level, name').all();
+  res.json({ programmes: rows, count: rows.length });
+});
+
+router.get('/students/:id/programmes', requireOffice, requireDevice, requireSession, (req, res) => {
+  const row = loadStudentFor(req, res);
+  if (!row) return;
+  logView(req, 'programmes_view', 'student', row.id, {});
+  res.json(programmeState(row));
+});
+
+router.post('/students/:id/shortlist', requireOffice, requireDevice, requireSession, (req, res) => {
+  const row = loadStudentFor(req, res);
+  if (!row) return;
+  const programmeId = Number((req.body || {}).programme_id);
+  const programme = db.prepare('SELECT * FROM programmes WHERE id = ?').get(programmeId);
+  if (!programme) return res.status(400).json({ error: 'unknown_programme' });
+  db.prepare('INSERT OR IGNORE INTO shortlists (student_id, programme_id, added_by) VALUES (?, ?, ?)')
+    .run(row.id, programme.id, req.user.id);
+  audit({
+    actor_id: req.user.id, actor_email: req.user.email, action: 'shortlist_add', entity: 'student',
+    entity_id: row.id, outcome: 'allowed', ip: clientIp(req), device_fingerprint: req.device.fingerprint,
+    meta: { programme: programme.code },
+  });
+  res.json(programmeState(row));
+});
+
+router.delete('/students/:id/shortlist/:programmeId', requireOffice, requireDevice, requireSession, (req, res) => {
+  const row = loadStudentFor(req, res);
+  if (!row) return;
+  const programme = db.prepare('SELECT * FROM programmes WHERE id = ?').get(Number(req.params.programmeId));
+  if (!programme) return res.status(404).json({ error: 'unknown_programme' });
+  db.prepare('DELETE FROM shortlists WHERE student_id = ? AND programme_id = ?').run(row.id, programme.id);
+  audit({
+    actor_id: req.user.id, actor_email: req.user.email, action: 'shortlist_remove', entity: 'student',
+    entity_id: row.id, outcome: 'allowed', ip: clientIp(req), device_fingerprint: req.device.fingerprint,
+    meta: { programme: programme.code },
+  });
+  res.json(programmeState(row));
+});
+
+router.post('/students/:id/applications', requireOffice, requireDevice, requireSession, (req, res) => {
+  const row = loadStudentFor(req, res);
+  if (!row) return;
+  const programmeId = Number((req.body || {}).programme_id);
+  const programme = db.prepare('SELECT * FROM programmes WHERE id = ?').get(programmeId);
+  if (!programme) return res.status(400).json({ error: 'unknown_programme' });
+  db.prepare('INSERT OR IGNORE INTO shortlists (student_id, programme_id, added_by) VALUES (?, ?, ?)')
+    .run(row.id, programme.id, req.user.id);
+  db.prepare(`INSERT OR IGNORE INTO applications (student_id, programme_id, status, next_step, next_step_due, updated_by)
+              VALUES (?, ?, 'documents_pending', ?, ?, ?)`)
+    .run(row.id, programme.id, 'Collect marksheet, ID proof and the application fee receipt', null, req.user.id);
+  if (row.stage === 'new' || row.stage === 'contacted' || row.stage === 'counselled') {
+    db.prepare("UPDATE students SET stage = 'application', updated_at = datetime('now') WHERE id = ?").run(row.id);
+  }
+  audit({
+    actor_id: req.user.id, actor_email: req.user.email, action: 'application_start', entity: 'student',
+    entity_id: row.id, outcome: 'allowed', ip: clientIp(req), device_fingerprint: req.device.fingerprint,
+    meta: { programme: programme.code },
+  });
+  res.json(programmeState(db.prepare('SELECT * FROM students WHERE id = ?').get(row.id)));
+});
+
+router.patch('/applications/:id', requireOffice, requireDevice, requireSession, (req, res) => {
+  const app = db.prepare('SELECT * FROM applications WHERE id = ?').get(Number(req.params.id));
+  if (!app) return res.status(404).json({ error: 'not_found' });
+  const row = db.prepare('SELECT * FROM students WHERE id = ?').get(app.student_id);
+  if (!row) return res.status(404).json({ error: 'not_found' });
+  if (!canOpenStudent(req.user, row)) return res.status(403).json({ error: 'out_of_scope' });
+  const body = req.body || {};
+  const status = body.status == null ? app.status : String(body.status);
+  if (!APPLICATION_STAGES.includes(status)) return res.status(400).json({ error: 'unknown_status' });
+  const nextStep = body.next_step === undefined ? app.next_step : (body.next_step == null ? null : String(body.next_step));
+  const due = body.next_step_due === undefined ? app.next_step_due : (body.next_step_due == null ? null : String(body.next_step_due));
+  db.prepare(`UPDATE applications SET status = ?, next_step = ?, next_step_due = ?, updated_by = ?, updated_at = datetime('now')
+              WHERE id = ?`).run(status, nextStep, due, req.user.id, app.id);
+  const stageFor = { submitted: 'application', interview: 'application', offer: 'offer', admitted: 'enrolled', withdrawn: 'lost' }[status];
+  if (stageFor && row.stage !== stageFor) {
+    db.prepare("UPDATE students SET stage = ?, updated_at = datetime('now') WHERE id = ?").run(stageFor, row.id);
+  }
+  audit({
+    actor_id: req.user.id, actor_email: req.user.email, action: 'application_update', entity: 'application',
+    entity_id: app.id, outcome: 'allowed', ip: clientIp(req), device_fingerprint: req.device.fingerprint,
+    meta: { from: app.status, to: status, student_id: row.id },
+  });
+  res.json(programmeState(db.prepare('SELECT * FROM students WHERE id = ?').get(row.id)));
+});
+
 // ---------------------------------------------------------------- students
 router.get('/students', requireOffice, requireDevice, requireSession, (req, res) => {
   const scope = scopeClause(req.user);
@@ -180,6 +309,7 @@ router.get('/students/:id', requireOffice, requireDevice, requireSession, (req, 
   res.json({
     student: publicStudent(row), interactions, notes,
     brief: buildBrief({ student: row, interactions, now: Date.now() }),
+    programmes: programmeState(row),
   });
 });
 

@@ -278,6 +278,37 @@ async function main() {
   check('the reset is written to the audit log',
     auditAfter.json.entries.some((e) => e.action === 'office_reset' && e.outcome === 'allowed'));
 
+  console.log('\nProgramme shortlist, eligibility and the application tracker');
+  const catalogue = await c.req('/api/programmes');
+  check('the programme catalogue is served', catalogue.status === 200 && catalogue.json.programmes.length >= 6,
+    String(catalogue.json.count));
+  const pstate = await c.req('/api/students/1/programmes');
+  check('a student carries eligibility for every programme', pstate.status === 200 && pstate.json.programmes.length === catalogue.json.programmes.length);
+  const bba = pstate.json.programmes.find((p) => p.code === 'BBA-DB');
+  check('eligibility says what it checked and what the record holds',
+    bba && Array.isArray(bba.eligibility.checks) && bba.eligibility.checks.length >= 1 && 'eligible' in bba.eligibility,
+    JSON.stringify(bba && bba.eligibility));
+  check('a missing criterion is reported as missing, not as met',
+    bba.eligibility.checks.every((c) => (c.has == null ? c.ok === false : true)), JSON.stringify(bba.eligibility.checks));
+
+  const add = await c.req('/api/students/1/shortlist', { method: 'POST', body: { programme_id: bba.id } });
+  check('a programme can be shortlisted', add.status === 200 && add.json.programmes.find((p) => p.id === bba.id).shortlisted === true);
+  const start = await c.req('/api/students/1/applications', { method: 'POST', body: { programme_id: bba.id } });
+  const app = start.json.applications.find((a) => a.programme_id === bba.id);
+  check('an application starts in the tracker', start.status === 200 && app && app.status === 'documents_pending', JSON.stringify(app));
+  const moved = await c.req(`/api/applications/${app.id}`, { method: 'PATCH', body: { status: 'offer', next_step: 'Fee decision', next_step_due: '2027-01-05' } });
+  const movedApp = moved.json.applications.find((a) => a.programme_id === bba.id);
+  check('the tracker moves and the student stage follows', movedApp.status === 'offer' && moved.json.stage === undefined || movedApp.status === 'offer',
+    JSON.stringify(movedApp));
+  const studentNow = await c.req('/api/students/1');
+  check('the student record now shows the offer stage', studentNow.json.student.stage === 'offer', studentNow.json.student.stage);
+  const progAudit = await c.req('/api/audit?limit=100');
+  check('shortlisting and application moves are audited',
+    progAudit.json.entries.some((e) => e.action === 'shortlist_add') && progAudit.json.entries.some((e) => e.action === 'application_update'));
+  const removed = await c.req(`/api/students/1/shortlist/${bba.id}`, { method: 'DELETE' });
+  check('a shortlist entry can be removed',
+    removed.status === 200 && removed.json.programmes.find((p) => p.id === bba.id).shortlisted === false);
+
   console.log('\nDevice revocation');
   const devices = await c.req('/api/devices');
   const mine = devices.json.devices.find((d) => d.label === 'Test desktop');

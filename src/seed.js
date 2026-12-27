@@ -2,6 +2,7 @@
 // Synthetic data only. No real student, counsellor or institute records are used.
 const { db, migrate } = require('./db');
 const { hashPassword } = require('./util');
+const { CATALOGUE, seedProgrammes } = require('./programmes');
 
 let seed = 20261228;
 function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
@@ -13,7 +14,7 @@ const PASSWORD = 'admissions-nova-2026';
 const FIRST = ['Aarav','Isha','Rohan','Meera','Kabir','Ananya','Vikram','Sanya','Dev','Nisha','Arjun','Tara','Nikhil','Riya','Aditya','Kavya','Manav','Pooja','Siddharth','Neha','Yash','Shreya','Omkar','Lakshmi','Farhan','Zoya','Karthik','Anjali','Varun','Bhavna','Rohit','Sneha','Aman','Divya','Harish','Preeti','Naveen','Ira','Sahil','Trisha','Mohit','Aparna','Rahul','Nandini','Vivek','Sakshi','Ajay','Ritika','Suresh','Maya','Tanmay','Gauri','Akhil','Pallavi','Sanjay','Kritika','Deepak','Aishwarya','Girish','Rhea'];
 const LAST = ['Sharma','Iyer','Patel','Nair','Reddy','Ghosh','Mehta','Kulkarni','Singh','Bose','Menon','Chawla','Rao','Joshi','Dutta','Pillai','Verma','Shetty','Khan','Banerjee','Kapoor','Mishra','Desai','Sethi','Bhatt','Chopra'];
 const CITIES = ['Bengaluru','Mumbai','Delhi','Hyderabad','Chennai','Kolkata','Pune','Ahmedabad','Kochi','Jaipur','Lucknow','Indore'];
-const PROGRAMMES = ['BBA Digital Business','MBA','B.Tech CSE','B.Com Hons','BSc Data Science','MBA Analytics'];
+const PROGRAMMES = CATALOGUE.map((p) => p.name);
 const STAGE_MIX = [
   ['new', 9], ['contacted', 12], ['counselled', 14], ['application', 10],
   ['offer', 6], ['enrolled', 5], ['lost', 4],
@@ -41,11 +42,11 @@ function seedDatabase(opts = {}) {
   const keepPeople = Boolean(opts.keepPeople);
   if (reset) {
     const tables = keepPeople
-      ? ['interactions', 'channel_events', 'notes', 'allocation_log', 'students']
-      : ['interactions', 'channel_events', 'notes', 'allocation_log', 'audit_log', 'sessions', 'students', 'devices', 'users', 'teams'];
+      ? ['applications', 'shortlists', 'interactions', 'channel_events', 'notes', 'allocation_log', 'students']
+      : ['applications', 'shortlists', 'interactions', 'channel_events', 'notes', 'allocation_log', 'audit_log', 'sessions', 'students', 'devices', 'users', 'teams'];
     for (const t of tables) db.prepare(`DELETE FROM ${t}`).run();
     if (keepPeople) {
-      db.prepare(`DELETE FROM sqlite_sequence WHERE name IN ('students','interactions','notes','channel_events','allocation_log')`).run();
+      db.prepare(`DELETE FROM sqlite_sequence WHERE name IN ('students','interactions','notes','channel_events','allocation_log','shortlists','applications')`).run();
     } else {
       db.prepare(`DELETE FROM sqlite_sequence`).run();
     }
@@ -88,9 +89,14 @@ function seedDatabase(opts = {}) {
     addUser('Priya Menon', 'priya.menon@nova.example', 'counsellor', south, 40),
   ];
 
+  seedProgrammes(db);
+  const programmeRows = db.prepare('SELECT id, code, name FROM programmes').all();
+  const programmeByCode = Object.fromEntries(programmeRows.map((p) => [p.code, p]));
+  const codeByName = Object.fromEntries(programmeRows.map((p) => [p.name, p.code]));
+
   const insertStudent = db.prepare(
-    `INSERT INTO students (full_name, phone, email, city, programme, stage, owner_id, team_id, source_channel, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO students (full_name, phone, email, city, programme, stage, owner_id, team_id, source_channel, created_at, updated_at, marks_12th, marks_ug, work_exp_months)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   const insertInteraction = db.prepare(
     `INSERT INTO interactions (student_id, channel, direction, occurred_at, summary, body, meta)
@@ -119,9 +125,13 @@ function seedDatabase(opts = {}) {
     const owner = stage === 'new' && rnd() < 0.35 ? null : pick(teamCounsellors);
     const created = isoDaysAgo(int(1, 30), int(9, 18));
     const source = pick(CHANNELS);
+    const interest = pick(PROGRAMMES);
+    const marks12 = int(48, 94);
+    const marksUg = rnd() < 0.55 ? int(45, 86) : null;
+    const workExp = rnd() < 0.3 ? int(6, 72) : 0;
     const info = insertStudent.run(
-      name, phone, email, pick(CITIES), pick(PROGRAMMES), stage, owner, teamId, source, created,
-      isoDaysAgo(int(0, 2), int(10, 19)),
+      name, phone, email, pick(CITIES), interest, stage, owner, teamId, source, created,
+      isoDaysAgo(int(0, 2), int(10, 19)), marks12, marksUg, workExp,
     );
     const studentId = info.lastInsertRowid;
     const events = int(3, 9);
@@ -135,6 +145,29 @@ function seedDatabase(opts = {}) {
         JSON.stringify({ provider: 'seed', simulated: true }),
       );
     }
+    // Shortlist and application tracker, in step with the stage the student is at.
+    const primary = programmeByCode[codeByName[interest]] || programmeRows[0];
+    const second = programmeRows.filter((p) => p.id !== primary.id)[int(0, programmeRows.length - 2)];
+    const shortlisted = stage === 'application' || stage === 'offer' || stage === 'enrolled' ? [primary, second]
+      : stage === 'counselled' ? [primary]
+      : rnd() < 0.25 ? [primary] : [];
+    for (const prog of shortlisted) {
+      db.prepare('INSERT OR IGNORE INTO shortlists (student_id, programme_id, added_by, created_at) VALUES (?, ?, ?, ?)')
+        .run(studentId, prog.id, owner, isoDaysAgo(int(2, 18), int(10, 17)));
+    }
+    const appStatus = { application: rnd() < 0.5 ? 'documents_pending' : 'submitted', offer: 'offer', enrolled: 'admitted' }[stage];
+    if (appStatus) {
+      const next = {
+        documents_pending: ['Marksheet and ID pending from the student', 3],
+        submitted: ['Application under review by the admissions office', 5],
+        offer: ['Offer letter sent, waiting for the fee decision', 2],
+        admitted: ['Fee receipt received, onboarding call booked', 7],
+      }[appStatus];
+      db.prepare(`INSERT OR IGNORE INTO applications (student_id, programme_id, status, next_step, next_step_due, updated_by, updated_at)
+                  VALUES (?, ?, ?, ?, ?, ?, ?)`)
+        .run(studentId, primary.id, appStatus, next[0], isoDaysAgo(-next[1], 17).slice(0, 10), owner, isoDaysAgo(int(0, 6), int(10, 18)));
+    }
+
     if (owner && rnd() < 0.5) {
       insertNote.run(studentId, owner, pick([
         'Wants the scholarship breakdown before deciding.',

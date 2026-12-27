@@ -123,6 +123,45 @@ CREATE TABLE IF NOT EXISTS audit_log (
 );
 CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log(ts);
 
+-- programme catalogue, per-student shortlist, and the application tracker
+CREATE TABLE IF NOT EXISTS programmes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  level TEXT NOT NULL,
+  school TEXT,
+  duration_months INTEGER,
+  fee_total INTEGER,
+  min_12th_pct INTEGER,
+  min_ug_pct INTEGER,
+  min_work_exp_months INTEGER,
+  entrance_exam TEXT,
+  intakes TEXT,
+  seats INTEGER
+);
+
+CREATE TABLE IF NOT EXISTS shortlists (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  programme_id INTEGER NOT NULL REFERENCES programmes(id),
+  added_by INTEGER REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (student_id, programme_id)
+);
+
+CREATE TABLE IF NOT EXISTS applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES students(id),
+  programme_id INTEGER NOT NULL REFERENCES programmes(id),
+  status TEXT NOT NULL DEFAULT 'documents_pending'
+    CHECK (status IN ('documents_pending','submitted','interview','offer','admitted','withdrawn')),
+  next_step TEXT,
+  next_step_due TEXT,
+  updated_by INTEGER REFERENCES users(id),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (student_id, programme_id)
+);
+
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id),
@@ -133,6 +172,12 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 function migrate() {
   db.exec(SCHEMA);
+  // Columns added after the first release, so a database created earlier keeps working.
+  const cols = db.prepare('PRAGMA table_info(students)').all().map((c) => c.name);
+  const added = [['marks_12th', 'INTEGER'], ['marks_ug', 'INTEGER'], ['work_exp_months', 'INTEGER']];
+  for (const [name, type] of added) {
+    if (!cols.includes(name)) db.exec(`ALTER TABLE students ADD COLUMN ${name} ${type}`);
+  }
 }
 
 function audit(entry) {
