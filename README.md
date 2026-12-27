@@ -30,7 +30,7 @@ about 50 seconds to wake).
 
 ## Walkthrough video
 
-**2:32, narrated, one continuous take against the live URL:** https://drive.google.com/file/d/1JWsRvuAzVIl9ggepJ9H-txuQKYdQ4N1M/view
+**2:32, narrated, one continuous take against the live URL:** https://drive.google.com/file/d/1b4lpJtH_g-QuUyDJ_tvKZwY3bXzoON3U/view
 
 The walkthrough is narrated over the recorded app. It walks the gate, the student timeline, masking
 and audit, the export refusal, device revoke, the channel gateway with lead allocation, the three role
