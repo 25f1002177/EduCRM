@@ -187,6 +187,65 @@ async function main() {
   const auditAsCounsellor = await rc.req('/api/audit');
   check('counsellor cannot open the audit log', auditAsCounsellor.status === 403);
 
+  console.log('\nCounsellor brief (local, traceable)');
+  const cfg = await c.req('/api/config');
+  check('the brand config is served from one value, no session needed',
+    cfg.status === 200 && cfg.json.brand && cfg.json.brand.name === 'EduCRM', JSON.stringify(cfg.json));
+
+  const briefList = await c.req('/api/students?limit=5');
+  let briefDetail = null;
+  for (const st of briefList.json.students) {
+    const d = await c.req(`/api/students/${st.id}`);
+    if (d.json.interactions.length >= 2) { briefDetail = d; break; }
+  }
+  const brief = briefDetail.json.brief;
+  const eventIds = new Set(briefDetail.json.interactions.map((i) => i.id));
+  const cited = [].concat(...brief.lines.map((l) => l.cites), brief.next_best_action.cites);
+  check('a student record carries a three-line brief', brief.lines.length === 3, JSON.stringify(brief.lines.map((l) => l.key)));
+  check('every brief line cites events that are on that timeline',
+    brief.lines.every((l) => l.cites.length > 0 && l.cites.every((id) => eventIds.has(id))),
+    JSON.stringify(brief.lines.map((l) => l.cites)));
+  check('the next best action carries an action, a reason and its sources',
+    Boolean(brief.next_best_action.action) && Boolean(brief.next_best_action.why) &&
+    brief.next_best_action.cites.length > 0 && brief.next_best_action.cites.every((id) => eventIds.has(id)));
+  check('the trail resolves every cited event', brief.trail.length === new Set(cited).size, `${brief.trail.length} vs ${new Set(cited).size}`);
+  check('the brief leaks no phone number and no email',
+    !/\+?\d{10}/.test(JSON.stringify(brief.lines)) && !/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(JSON.stringify(brief.lines)));
+  check('the brief says what computes it', brief.engine === 'rules-v1' && /no network call/i.test(brief.note || ''));
+  const detailAgain = await c.req(`/api/students/${briefDetail.json.student.id}`);
+  check('the same timeline produces the same words',
+    JSON.stringify(detailAgain.json.brief.lines.map((l) => l.text)) === JSON.stringify(brief.lines.map((l) => l.text)) &&
+    detailAgain.json.brief.next_best_action.action === brief.next_best_action.action);
+
+  const { buildBrief } = require('../src/brief');
+  const unitNow = Date.parse('2026-12-27T10:00:00+05:30');
+  const unit = buildBrief({
+    student: { stage: 'contacted' },
+    now: unitNow,
+    interactions: [
+      { id: 11, channel: 'whatsapp', direction: 'inbound', occurred_at: '2026-12-26 09:15:00', summary: 'WhatsApp inbound', body: 'Is the January intake still open? What are the fees?' },
+      { id: 9, channel: 'call', direction: 'outbound', occurred_at: '2026-12-20 11:00:00', summary: 'Outbound call, 4m 12s, connected', body: null },
+    ],
+  });
+  check('an unanswered inbound question becomes the stuck line', unit.lines[2].key === 'unanswered_question', unit.lines[2].key);
+  check('the action names the question and points at the message',
+    unit.next_best_action.cites[0] === 11 && /fees or scholarship/.test(unit.next_best_action.action),
+    unit.next_best_action.action);
+  check('the trail holds exactly the events the brief used', unit.trail.length === 2 && unit.trail.every((t) => [9, 11].includes(t.id)));
+  const quiet = buildBrief({
+    student: { stage: 'counselled' },
+    now: unitNow,
+    interactions: [{ id: 4, channel: 'call', direction: 'outbound', occurred_at: '2026-12-10 16:00:00', summary: 'Outbound call, 3m, connected' }],
+  });
+  check('a quiet file is read as quiet, with the days counted', quiet.lines[2].key === 'quiet' && /16 days/.test(quiet.lines[2].text), quiet.lines[2].text);
+  const red = buildBrief({
+    student: { stage: 'new' },
+    now: unitNow,
+    interactions: [{ id: 3, channel: 'sms', direction: 'inbound', occurred_at: '2026-12-26 10:00:00', summary: 'SMS inbound from +919812345670', body: 'call me on +919812345670 or mail a@b.com' }],
+  });
+  check('a number or address in the event text is masked in the brief',
+    !/9812345670/.test(JSON.stringify(red)) && !/a@b\.com/.test(JSON.stringify(red)));
+
   console.log('\nDevice revocation');
   const devices = await c.req('/api/devices');
   const mine = devices.json.devices.find((d) => d.label === 'Test desktop');

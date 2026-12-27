@@ -51,7 +51,45 @@ function toast(msg, bad) {
 }
 
 // ------------------------------------------------------------------ boot
+// Branding: one config value on the server (BRAND_JSON, see src/brand.js).
+// These are the shipped defaults, so the app looks the same until it is set.
+let brand = { name: 'EduCRM', short: 'E', tagline: "NOVA '26 · TAWG", logo_url: '', favicon_url: '' };
+
+function applyBrand(b) {
+  if (!b) return;
+  brand = { ...brand, ...b };
+  document.title = `${brand.name} · admissions`;
+  document.querySelectorAll('.brand-mark, .gate-mark').forEach((el) => {
+    if (brand.logo_url) {
+      el.textContent = '';
+      el.classList.add('brand-img');
+      el.style.backgroundImage = `url("${brand.logo_url}")`;
+    } else if (!el.classList.contains('brand-img')) {
+      el.textContent = brand.short;
+    }
+  });
+  const sideName = document.querySelector('.brand-name');
+  if (sideName) sideName.textContent = brand.name;
+  const tagline = document.querySelector('.brand-tagline');
+  if (tagline) tagline.textContent = brand.tagline;
+  const gateTitle = document.querySelector('.gate-title');
+  if (gateTitle) gateTitle.textContent = `Sign in to ${brand.name}`;
+  if (brand.favicon_url) {
+    let link = document.querySelector('link[rel="icon"]');
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    link.href = brand.favicon_url;
+  }
+}
+
+async function loadBrand() {
+  try {
+    const cfg = await api('/api/config');
+    if (cfg && cfg.brand) applyBrand(cfg.brand);
+  } catch (err) { /* the shipped defaults stay */ }
+}
+
 async function boot() {
+  await loadBrand();
   try {
     const me = await api('/api/me');
     state.user = me.user;
@@ -111,7 +149,7 @@ function renderGate(mode) {
   gate.innerHTML = `
     <div class="gate-card">
       <div class="gate-mark">E</div>
-      <h2>Sign in to EduCRM</h2>
+      <h2 class="gate-title">Sign in to ${brand.name}</h2>
       <p>Admissions counselling. Every view of a student record is logged against your name and this device.</p>
       <form id="login-form">
         <div class="field"><label>Work email</label><input name="email" type="email" autocomplete="username" placeholder="you@institute.example" required /></div>
@@ -389,7 +427,26 @@ async function openStudent(id) {
   try {
     const data = await api(`/api/students/${id}`);
     const s = data.student;
+    const b = data.brief || null;
     state.openStudent = s;
+    const briefHtml = b ? `
+      <div class="section brief">
+        <div class="brief-head">
+          <h3>Brief</h3>
+          <span class="brief-src">${ic('lock', 'sm')} built from this timeline · ${b.basis.events} events</span>
+        </div>
+        <ul class="brief-lines">
+          ${b.lines.map((l) => `<li><button class="brief-line" data-cite="${l.cites.join(',')}">${esc(l.text)}</button></li>`).join('')}
+        </ul>
+        <div class="nba">
+          <div class="nba-label">Next best action</div>
+          <div class="nba-act">${esc(b.next_best_action.action)}</div>
+          <div class="nba-why">Why: ${esc(b.next_best_action.why)}</div>
+          <button class="brief-trace" data-cite="${b.next_best_action.cites.join(',')}">Show the events behind this</button>
+        </div>
+        <div class="brief-trail hidden" id="brief-trail"></div>
+        <p class="note mt-sm">${esc(b.note)}</p>
+      </div>` : '';
     drawer.innerHTML = `
       <div class="drawer-head">
         <div>
@@ -398,6 +455,8 @@ async function openStudent(id) {
         </div>
         <button class="ghost close" id="drawer-close">${ic('x', 'sm')} Close</button>
       </div>
+
+      ${briefHtml}
 
       <div class="section">
         <h3>Contact</h3>
@@ -415,7 +474,7 @@ async function openStudent(id) {
       <div class="section">
         <h3>Timeline · ${data.interactions.length} events</h3>
         <div class="timeline">
-          ${data.interactions.map((i) => `<div class="tl-item">
+          ${data.interactions.map((i) => `<div class="tl-item" id="ev-${i.id}" data-ev="${i.id}">
             <div class="tl-icon ${esc(i.channel)}">${ic(CHANNEL_ICON[i.channel] || 'chat', 'sm')}</div>
             <div>
               <div class="tl-when"><span class="chip ${esc(i.channel)}">${esc(i.channel)}</span> ${esc(i.direction)} · ${esc(i.occurred_at)}</div>
@@ -445,6 +504,32 @@ async function openStudent(id) {
         </div>`).join('')}
       </div>`;
     $('#drawer-close').addEventListener('click', () => drawer.classList.add('hidden'));
+    const trailBox = drawer.querySelector('#brief-trail');
+    if (b && trailBox) {
+      const trailRows = (ids) => ids.map((eid) => b.trail.find((t) => t.id === eid)).filter(Boolean)
+        .map((t) => `<div class="trail-row">
+            <div class="trail-meta"><span class="chip ${esc(t.channel)}">${esc(t.channel)}</span>
+              <span class="muted small">#${t.id} · ${esc(t.direction)} · ${esc(t.occurred_at)}</span></div>
+            <div class="trail-what">${esc(t.summary)}</div>
+          </div>`).join('');
+      const clearTrail = () => {
+        trailBox.classList.add('hidden');
+        drawer.querySelectorAll('.tl-item.cited').forEach((el) => el.classList.remove('cited'));
+      };
+      drawer.querySelectorAll('[data-cite]').forEach((btn) => btn.addEventListener('click', () => {
+        const ids = (btn.dataset.cite || '').split(',').filter(Boolean).map(Number);
+        clearTrail();
+        if (!ids.length) return;
+        trailBox.innerHTML = `<div class="trail-head">Built from ${ids.length} event${ids.length === 1 ? '' : 's'}</div>${trailRows(ids)}`;
+        trailBox.classList.remove('hidden');
+        ids.forEach((eid) => {
+          const el = drawer.querySelector(`.tl-item[data-ev="${eid}"]`);
+          if (el) el.classList.add('cited');
+        });
+        const firstEl = drawer.querySelector(`.tl-item[data-ev="${ids[0]}"]`);
+        if (firstEl) firstEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }));
+    }
     drawer.querySelectorAll('[data-reveal]').forEach((b) => b.addEventListener('click', async () => {
       const field = b.dataset.reveal;
       try {

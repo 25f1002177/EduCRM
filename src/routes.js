@@ -8,6 +8,8 @@ const {
 const { hashPassword, verifyPassword, hmac, safeEqual, token, maskPhone, maskEmail } = require('./util');
 const { ingest, CHANNELS } = require('./gateway');
 const { allocateStudent } = require('./allocate');
+const { buildBrief } = require('./brief');
+const { readBrand } = require('./brand');
 
 const MAX_EXPORT_ROWS = Number(process.env.MAX_EXPORT_ROWS || 20);
 const SESSION_HOURS = 12;
@@ -53,6 +55,13 @@ function publicStudent(row, { reveal = false } = {}) {
 router.get('/health', (req, res) => {
   const students = db.prepare('SELECT COUNT(*) AS n FROM students').get().n;
   res.json({ ok: true, students, channels: CHANNELS, office_cidrs: require('./access').OFFICE_CIDRS });
+});
+
+// ---------------------------------------------------------------- brand
+// The case company's name, mark and favicon, from one config value (BRAND_JSON).
+// Brand only: no student data, no session, no device check needed.
+router.get('/config', (req, res) => {
+  res.json({ brand: readBrand() });
 });
 
 // ---------------------------------------------------------------- device enrolment
@@ -167,7 +176,10 @@ router.get('/students/:id', requireOffice, requireDevice, requireSession, (req, 
       WHERE n.student_id = ? ORDER BY n.created_at DESC`
   ).all(row.id);
   logView(req, 'student_view', 'student', row.id, { interactions: interactions.length });
-  res.json({ student: publicStudent(row), interactions, notes });
+  res.json({
+    student: publicStudent(row), interactions, notes,
+    brief: buildBrief({ student: row, interactions, now: Date.now() }),
+  });
 });
 
 router.post('/students/:id/reveal', requireOffice, requireDevice, requireSession, (req, res) => {

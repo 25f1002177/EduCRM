@@ -241,3 +241,27 @@ td .name { font-weight: 600; }
   #global-search { font-size: 13px; }
   table tbody tr { padding: 10px; }
 }
+
+/* Counsellor brief: a local read of the timeline. Every line is a button that
+   opens the events it was built from, so nothing in it is unexplained. */
+.brief { background: linear-gradient(180deg, #fbfcfe, #ffffff); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px 14px 10px; margin-top: 16px; }
+.brief-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.brief-head h3 { margin: 0; }
+.brief-src { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); }
+.brief-lines { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.brief-line { display: block; width: 100%; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 9px 11px; font: inherit; color: var(--ink); cursor: pointer; }
+.brief-line:hover { border-color: var(--accent); background: var(--accent-weak); }
+.brief-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.nba { border: 1px solid var(--accent-weak); background: var(--accent-weak); border-radius: var(--radius-sm); padding: 10px 11px; }
+.nba-label { font-size: 11px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); }
+.nba-act { font-weight: 600; margin: 3px 0 2px; color: var(--ink); }
+.nba-why { font-size: 12.5px; color: var(--ink-2); }
+.brief-trace { margin-top: 8px; background: none; border: 0; padding: 0; color: var(--accent-ink); font: inherit; font-size: 12.5px; text-decoration: underline; cursor: pointer; }
+.brief-trail { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.trail-head { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+.trail-row { padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.trail-row:last-child { border-bottom: 0; }
+.trail-meta { display: flex; align-items: center; gap: 8px; }
+.trail-what { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.tl-item.cited { background: #fff8e6; border-radius: var(--radius-sm); box-shadow: inset 3px 0 0 #f5a524; padding-left: 8px; }
+.brand-mark.brand-img, .gate-mark.brand-img { background-size: cover; background-position: center; color: transparent; }

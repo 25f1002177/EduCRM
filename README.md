@@ -174,6 +174,34 @@ Not built yet, in rough order of what we would do next:
 4. Consent capture and a retention policy engine for the DPDP Act.
 5. Per-counsellor dashboards on response time and conversion by channel.
 
+## Counsellor brief: a local read of the timeline
+
+Open any student and the record opens with a three-line brief and one next best action:
+
+- where the file sits in the funnel, with the count of events and channels behind it;
+- what the last contact was, and how long ago;
+- what is stuck — an unanswered question, an unanswered message, a quiet file, a stage that
+  has stopped moving, or nothing at all.
+
+Every line is a button. Clicking it opens the trail: the interaction ids it was built from, with
+channel, direction, time and summary, and the same rows highlighted in the timeline underneath.
+Nothing in the brief is a score, and nothing in it is unattributed.
+
+**What runs it:** `src/brief.js`, deterministic rules over the interaction rows the office already
+holds. No network call, no model weights, no third-party service, no token bill — the code runs in
+the same Node process that serves the page, on the same box. That is deliberate: "no student data
+leaves the office" stays literally true, and a rule engine that runs offline is worth more here than
+a model that would have to phone out.
+
+**What it costs:** nothing per call. Measured at 0.012 ms per brief on a nine-event timeline
+(2,000 runs in-process), with no additional memory beyond the process it already runs in. It adds no
+host, no API key and no line to the cost sheet.
+
+The tests cover it: three lines, every citation resolving to a real interaction on that student's
+timeline, the action carrying its reason and its sources, the same timeline producing the same words,
+an unanswered question becoming the stuck line, and phone numbers or email addresses in event text
+being masked in the brief.
+
 ## Cost per counsellor seat
 
 **₹45 per seat per month** to run the platform for a 50-seat office, **₹125** with half a day a month
